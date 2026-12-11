@@ -1,0 +1,24 @@
+"use strict";
+const assert=require("node:assert/strict"), fs=require("node:fs"), vm=require("node:vm"), path=require("node:path");
+const S=require("./solver.js");
+const catalogue=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"catalogue.js"),"utf8")+"\nCATALOGUE");
+const ship=(id,capacity,profile)=>({id,name:"V"+id,capacity,profile});
+const a=ship(1,1,[4000,3500,2500]),b=ship(2,1,[2500,0,7500]);
+let r=S.solve([a,b],[3000,1167,5833]);assert.equal(r.solutions.length,0,"cible arrondie non exacte");
+r=S.solve([a,b],[3250,1750,5000]);assert.equal(r.solutions.length,1);assert.deepEqual(r.solutions[0].items.map(i=>i.quantity),[1n,1n]);
+assert.equal(S.solve([a,b],a.profile).solutions[0].types,1);
+assert.equal(S.solve([a,b],[0,0,10000]).solutions.length,0);
+assert.equal(S.solve([], [10000,0,0]).solutions.length,0);
+const b30=ship(2,30,b.profile);r=S.solve([a,b30],[3250,1750,5000]);assert.deepEqual(r.solutions[0].items.map(i=>i.quantity),[30n,1n]);
+const target=[1000,2000,7000];r=S.solve(catalogue,target);
+assert.equal(catalogue.length,58);assert.equal(r.tested,32567);assert.ok(r.solutions.length>3);
+const best=r.solutions[0];assert.deepEqual(best.items.map(i=>[i.ship.name,String(i.quantity)]),[["Iokah","360"],["Rorkh","15"],["Praexios","1"]]);
+assert.equal(best.capacity,405n);assert.equal(best.count,376n);assert.equal(best.max,30);
+for(const s of r.solutions){assert.ok(S.exact(s,target));assert.equal(s.items.map(i=>i.quantity).reduce(S.gcd,0n),1n);assert.ok(s.items.every(i=>i.quantity>0n));}
+const assembly=S.assemble(r.solutions.slice(0,3).map(solution=>({solution,multiplier:1n})));
+assert.equal(assembly.types,5);assert.equal(assembly.count,1068n);assert.equal(assembly.capacity,1155n);assert.ok(S.exact(assembly,target));
+const countSort=S.solve(catalogue,target,"count").solutions;
+assert.ok(countSort.every((s,i)=>i===0||countSort[i-1].count<=s.count));
+const bonus=S.bonus([1500,3000,5500],200,100);assert.equal(bonus.budget,100);assert.ok(Math.abs(bonus.structure-100)<1e-8);assert.ok(Math.abs(bonus.targeting-105)<1e-8);assert.ok(Math.abs(bonus.attack-195)<1e-8);
+assert.throws(()=>S.solve(catalogue,[1,2,3]));
+console.log("Tests OK :",r.tested,"ensembles examinés,",r.solutions.length,"solutions exactes ; assemblage",assembly.types,"types.");
