@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Solveur de chasse idéale : compositions exactes, catalogue filtrable et assemblage de flottes, entièrement dans le navigateur.">
-<title>Chasse idéale — Solveur de flotte</title>
+<title>Chasse idéale — Avancé</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="catalogue.js"></script>
 <script defer src="solver.js"></script>
+<script defer src="target-navigation.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -17,14 +18,8 @@
   <div class="top-info"><span class="online-dot"></span> Calcul local · sans serveur</div>
 </header>
 <nav class="sidebar" aria-label="Navigation du calculateur">
-  <div class="nav-caption">OUTILS DE FLOTTE</div>
-  <a class="nav-current" href="#top" aria-current="page"><span aria-hidden="true">◈</span> Chasse idéale</a>
-  <a href="#parameters"><span aria-hidden="true">⚙</span> Paramètres et filtres</a>
-  <a href="#diagram"><span aria-hidden="true">△</span> Diagramme ternaire</a>
-  <a href="#results-panel"><span aria-hidden="true">☷</span> Solutions exactes</a>
-  <a href="#assembly-panel"><span aria-hidden="true">⊕</span> Assemblage de flotte</a>
-  <a href="#catalog-panel"><span aria-hidden="true">▦</span> Catalogue</a>
-  <a href="#method"><span aria-hidden="true">ⓘ</span> Méthode de calcul</a>
+  <a href="index.html" data-page="index"><span aria-hidden="true">◈</span> Simplifié</a>
+  <a class="nav-current" aria-current="page" href="avance.html" data-page="avance"><span aria-hidden="true">⚙</span> Avancé</a>
 </nav>
 <main class="shell" id="top">
 <section class="hero"><h1>Calcul de la chasse idéale</h1><div class="hero-body"><p class="intro">Définissez la composition de chasse recherchée et les vaisseaux autorisés pour calculer des solutions exactes en quantités entières.</p><div class="hero-stat"><strong id="catalog-total">58</strong> vaisseaux avec chasse</div></div></section>
@@ -52,12 +47,12 @@
 <div class="main-content">
 <section class="panel chart-panel" id="diagram"><div class="panel-heading"><div class="panel-title"><span class="number">03</span><h2>Espace des compositions</h2></div><span class="pill" id="chart-count">58 profils</span></div>
 <div class="chart-layout"><div id="ternary" class="chart" role="img" aria-label="Diagramme ternaire des profils de chasse, de la cible et de l'enveloppe convexe"></div><div class="chart-info"><p class="eyebrow">CIBLE</p><div id="target-stats" class="target-stats"></div><div class="legend"><span><i class="legend-dot"></i> Profil admissible</span><span><i class="legend-area"></i> Compositions réalisables</span><span><i class="legend-target"></i> Composition cible</span></div><p class="muted small">Les capacités pondèrent les quantités ; la géométrie dépend des profils. Utilisez « Voir le triangle » pour afficher le profil d’une solution.</p></div></div></section>
-<section class="panel results-panel" id="results-panel"><div class="panel-heading"><div class="panel-title"><span class="number">04</span><h2>Solutions exactes</h2></div><label class="sort-label">Trier par <select id="sort"><option value="capacity">Capacité max., puis moyenne</option><option value="count">Quantité totale minimale</option><option value="types">Nombre de types minimal</option></select></label></div>
+<section class="panel results-panel" id="results-panel"><div class="panel-heading"><div class="panel-title"><span class="number">04</span><h2>Solutions exactes</h2></div><label class="sort-label">Trier par <select id="sort"><option value="capacity">Capacité totale minimale</option><option value="count">Quantité totale minimale</option><option value="types">Nombre de types minimal</option></select></label></div>
 <div id="result-summary" class="result-summary" aria-live="polite"></div><div id="results" class="results"></div>
 <div id="pagination" class="pagination"></div></section>
 <section class="panel assembly-panel" id="assembly-panel"><div class="panel-heading"><div class="panel-title"><span class="number">05</span><h2>Assemblage de flotte</h2></div><button type="button" id="clear-assembly" class="subtle">Vider</button></div><p class="muted small">Additionne plusieurs solutions exactes avec des multiplicateurs entiers. La composition cible reste inchangée.</p><div id="assembly"></div><div class="button-row export-row"><button id="export" class="secondary" disabled type="button">Exporter en CSV ↓</button><button id="copy" class="secondary" disabled type="button">Copier la flotte</button></div></section>
 <details class="panel catalog-panel" id="catalog-panel"><summary><span class="number">06</span> Catalogue admissible <span class="muted" id="catalog-count"></span></summary><div class="table-wrap"><table><thead><tr><th>Vaisseau</th><th>Faction</th><th>Type</th><th>Châssis</th><th>Cap.</th><th>T1</th><th>T2</th><th>T3</th></tr></thead><tbody id="catalog-rows"></tbody></table></div></details>
-<details class="panel method" id="method"><summary>Comment fonctionne le solveur ?</summary><p>Le profil global est une moyenne pondérée par n × h. La somme des proportions vaut 100 %, ce qui réduit le problème à deux dimensions. Le solveur examine tous les sommets, segments et triangles du pool, puis résout les coefficients barycentriques par des déterminants entiers. Il convertit les poids en quantités de vaisseaux et les réduit par leur PGCD.</p><p>Chaque composition réalisable en proportions continues admet une solution compacte d'au plus trois profils (théorème de Carathéodory). Les profils et cibles étant rationnels, les quantités peuvent être rendues entières. Le solveur ne prétend pas explorer toutes les flottes entières de plus de trois types : l'assemblage est une méthode de combinaison, pas une optimisation entière globale.</p><p>Le classement par capacité privilégie la capacité du plus gros vaisseau, puis la capacité moyenne pondérée par le nombre de vaisseaux. Une quantité minimale est calculée pour chaque ensemble de types, sans contrainte de stock. Aucun calcul de la cohérence réelle n'est supposé.</p></details>
+<details class="panel method" id="method"><summary>Comment fonctionne le solveur ?</summary><p>Le profil global est une moyenne pondérée par quantité × capacité de nef. La somme des proportions vaut 100 %. Les solutions géométriques à un, deux ou trois types donnent une première borne réalisable.</p><p>Le moteur optimise ensuite les quantités entières sans limiter le nombre de types. Il minimise la somme des capacités de nef et élimine les branches impossibles par des bornes géométriques continues et des contraintes de divisibilité. Les vérifications sont exactes (BigInt).</p><p>Si la limite de recherche est atteinte, les résultats restent exacts mais le minimum n'est pas certifié. Les alternatives proposées ne constituent pas une énumération exhaustive ni un front de Pareto complet. La formule de cohérence du jeu reste inconnue.</p></details>
 </div></div>
 <footer>Chasse idéale · Calculs effectués sur cet appareil<br><span>Interface inspirée des <a href="https://gagnassociates.github.io/celestus/?option=batiments" target="_blank" rel="noopener noreferrer">Calculateurs Célestus de Gagn-Associates</a> · Application indépendante.</span></footer>
 </main></body></html>

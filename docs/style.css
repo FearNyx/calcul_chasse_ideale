@@ -13,3 +13,24 @@
 @media(max-width:950px){:root{--sidebar:0px}.sidebar{position:static;width:auto;display:flex;flex-wrap:wrap;gap:0;overflow:visible;padding:0}.sidebar .nav-caption{display:none}.sidebar a{font-size:12px;padding:9px 10px;gap:6px}.sidebar a span{width:12px;font-size:13px}.shell{padding-top:14px}.layout{grid-template-columns:280px minmax(0,1fr)}.hero-body{align-items:flex-start}.chart-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.topbar{padding:0 10px;gap:5px}.brand{font-size:14px}.top-info{font-size:10px;white-space:normal;text-align:right}.shell{padding:10px 8px 0}.layout{grid-template-columns:1fr}.hero-body{flex-wrap:wrap;gap:6px;padding:10px 12px}.hero-stat{font-size:11px}.panel-heading{align-items:flex-start;flex-wrap:wrap}.chart-layout{grid-template-columns:1fr}.target-inputs label{font-size:12px}.results{grid-template-columns:repeat(2,minmax(0,1fr))}footer{margin-left:-8px;margin-right:-8px}}
 @media(max-width:440px){.results{grid-template-columns:1fr}.assembly-stats{grid-template-columns:1fr 1fr}.chart-info{grid-template-columns:1fr}.sort-label select{max-width:100%}.sidebar a{font-size:11px}.target-stats{margin:0}.brand{font-size:13px}}
+
+/* Page simplifiée : une entrée horizontale, puis un tableau pleine largeur. */
+.simple-shell{display:flex;flex-direction:column;gap:15px}
+.simple-shell .simple-target{max-width:none}
+.simple-target h1{font-size:16px;line-height:1.3;font-weight:600}
+.simple-target .target-inputs{grid-template-columns:repeat(3,minmax(0,1fr));max-width:640px;gap:16px}
+.simple-target .target-inputs label{font-size:13px}
+.simple-target .target-inputs input{font-size:17px;text-align:left;padding:8px 10px}
+.simple-target .sum-row{max-width:640px}
+.simple-target .button-row{max-width:180px}
+.simple-target .subtle{margin-top:5px}
+.simple-shell .simple-results-wrap{max-height:none;margin-top:8px}
+.simple-shell table{font-size:13px}
+.simple-shell th{position:static}
+.simple-shell .simple-rank{color:#337ab7;font-weight:600}
+.simple-shell .simple-ships{white-space:normal;min-width:170px}
+.simple-ships span{display:inline-block;margin:2px 6px 2px 0;padding:4px 7px;background:#fff;border:1px solid #ddd;border-radius:3px}
+.simple-shell td:nth-child(n+3),.simple-shell th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.simple-shell footer{margin-top:auto}
+[hidden]{display:none!important}
+@media(max-width:650px){.simple-target .target-inputs{gap:7px}.simple-target .target-inputs label{font-size:11px}.simple-target .target-inputs input{font-size:15px}.simple-shell .simple-results-wrap{overflow:auto}}

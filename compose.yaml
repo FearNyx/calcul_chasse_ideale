@@ -1,0 +1,11 @@
+services:
+  web:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    volumes:
+      # Montage en lecture seule : les modifications locales sont visibles
+      # immédiatement après actualisation de la page, sans reconstruire l'image.
+      - ./docs:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro

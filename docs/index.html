@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Calcul rapide de compositions de flotte pour atteindre une chasse idéale.">
+<title>Chasse idéale — Simplifié</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="catalogue.js"></script>
+<script defer src="solver.js"></script>
+<script defer src="target-navigation.js"></script>
+<script defer src="simple.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top"><svg class="brand-mark" width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4c2.6-1.6 5-1.7 6-1.4.3 1 .2 3.4-1.4 6l-5.8 6.7-4.1-4.1L14 4Z" fill="currentColor"/><path d="M9 10 5 11 3 15l5-1m6 1-1 4-4 2 1-5M4 20l3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.7" cy="7.5" r="1.5" fill="#fafafa"/></svg><span>Calculateurs — Chasse idéale</span></a>
+  <div class="top-info"><span class="online-dot"></span> Calcul local · sans serveur</div>
+</header>
+<nav class="sidebar" aria-label="Navigation du calculateur">
+  <a class="nav-current" aria-current="page" href="index.html" data-page="index"><span aria-hidden="true">◈</span> Simplifié</a>
+  <a href="avance.html" data-page="avance"><span aria-hidden="true">⚙</span> Avancé</a>
+</nav>
+<main class="shell simple-shell" id="top">
+  <section class="panel simple-target parameters" id="parameters" aria-label="Composition cible">
+    <div class="panel-title"><h1>Calcul de la chasse idéale</h1></div>
+    <p class="muted small">Indiquez les trois proportions de chasse souhaitées. Leur somme doit être égale à 100 %.</p>
+    <div class="target-inputs">
+<label><span class="dot t1"></span>T1 — Escorteurs<input type="number" id="target1" min="0" max="100" step="0.01" value="10"></label>
+<label><span class="dot t2"></span>T2 — Intercepteurs<input type="number" id="target2" min="0" max="100" step="0.01" value="20"></label>
+<label><span class="dot t3"></span>T3 — Assauts<input type="number" id="target3" min="0" max="100" step="0.01" value="70"></label>
+</div>
+<div class="sum-row"><div class="profile-bar" id="target-bar" aria-hidden="true"></div><span id="target-sum" aria-live="polite">100 %</span></div>
+<button class="subtle" id="balance" type="button">Compléter T3 automatiquement</button>
+
+    <div class="button-row"><button type="button" class="primary" id="solve">Calculer</button></div>
+    <p class="error" id="input-error" role="alert"></p>
+  </section>
+  <section class="panel results-panel" id="results-panel" aria-label="Résultats">
+    <div class="panel-heading"><div class="panel-title"><h2>Solutions exactes</h2></div></div>
+    <div id="result-summary" class="result-summary" aria-live="polite"></div>
+    <div class="table-wrap simple-results-wrap">
+      <table id="simple-table"><thead><tr><th>Solution</th><th>Composition de la flotte</th><th>Capacité max.</th><th>Capacité moy.</th><th>Nb vaisseaux</th><th>Capacité totale</th></tr></thead><tbody id="results"></tbody></table>
+    </div>
+    <div id="empty-results" class="empty" hidden></div>
+    <div id="pagination" class="pagination"></div>
+  </section>
+  <footer>Chasse idéale · Calculs effectués sur cet appareil<br><span>Interface inspirée des <a href="https://gagnassociates.github.io/celestus/?option=batiments" target="_blank" rel="noopener noreferrer">Calculateurs Célestus de Gagn-Associates</a> · Application indépendante.</span></footer>
+</main></body></html>
