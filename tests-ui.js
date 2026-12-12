@@ -2,9 +2,9 @@
    validation et transmission de la cible. Le rendu CSS n'est pas testé ici. */
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
-const source=name=>fs.readFileSync(path.join(__dirname,name),"utf8");
+const source=name=>fs.readFileSync(path.join(__dirname,"docs",name),"utf8");
 const catalogue=vm.runInNewContext(source("catalogue.js")+"\nCATALOGUE");
-const solver=require("./solver.js");
+const solver=require("./docs/solver.js");
 function harness(search=""){
   const elements=new Map(),links=[{dataset:{page:"index"}},{dataset:{page:"avance"}}];
   function element(value=""){

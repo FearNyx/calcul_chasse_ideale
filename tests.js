@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"), fs=require("node:fs"), vm=require("node:vm"), path=require("node:path");
-const S=require("./solver.js");
-const catalogue=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"catalogue.js"),"utf8")+"\nCATALOGUE");
+const S=require("./docs/solver.js");
+const catalogue=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"docs","catalogue.js"),"utf8")+"\nCATALOGUE");
 const ship=(id,capacity,profile)=>({id,name:"V"+id,capacity,profile});
 const a=ship(1,1,[4000,3500,2500]),b=ship(2,1,[2500,0,7500]);
 let r=S.solve([a,b],[3000,1167,5833]);assert.equal(r.solutions.length,0,"cible arrondie non exacte");

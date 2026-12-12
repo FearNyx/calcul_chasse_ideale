@@ -1,0 +1,7 @@
+.git
+.github
+*.zip
+README.md
+compose.yaml
+tests.js
+tests-ui.js
