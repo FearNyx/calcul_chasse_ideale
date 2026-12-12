@@ -23,6 +23,47 @@ function harness(search=""){
   vm.runInContext(source("simple.js"),context);
   return {elements,links,queued};
 }
+// Rendu réel du diagramme avancé, sans lancer les autres panneaux.
+const chartElements=new Map(["ternary","target-stats","chart-count","faction-legend"].map(id=>[id,{innerHTML:"",textContent:""}]));
+const chartContext=vm.createContext({document:{getElementById:id=>chartElements.get(id)},FleetSolver:solver});
+vm.runInContext(source("app.js").split("function renderCatalogue(){")[0],chartContext);
+const chartShip=(id,name,faction,profile=[4500,1000,4500])=>({id,name,faction,profile});
+function drawPool(pool,selectedId=null){
+ chartContext.fixture=pool;chartContext.selectedId=selectedId;
+ vm.runInContext('currentPool=fixture;active=selectedId===null?null:{items:[{ship:fixture.find(s=>s.id===selectedId)}]};currentTarget=[3333,3333,3333];drawChart();',chartContext);
+ return chartElements.get("ternary").innerHTML;
+}
+const zetran=chartShip(1,"Ition","Zetran");
+let chart=drawPool([zetran]);
+assert.match(chart,/<circle[^>]*fill="#009e73"/);
+assert.match(chart,/<title>Ition — Zetran — 45,00 % \/ 10,00 % \/ 45,00 %<\/title>/);
+assert.match(chartElements.get("faction-legend").innerHTML,/Zetran/);
+chart=drawPool([zetran,chartShip(2,"Autre Zetran","Zetran")]);
+assert.equal((chart.match(/<circle /g)||[]).length,1);
+assert.match(chart,/<circle[^>]*fill="#009e73"/);
+assert.match(chart,/Autre Zetran/);
+chart=drawPool([zetran,chartShip(3,"Autre faction","Duc")],1);
+assert.equal((chart.match(/<circle /g)||[]).length,1);
+assert.match(chart,/<circle[^>]*fill="#8b98a5"[^>]*stroke="#222"/);
+assert.match(chart,/<title>Ition[\s\S]*Autre faction — Duc/);
+assert.equal(chartElements.get("chart-count").textContent,"1 profil · 2 vaisseaux");
+for(const faction of ["aucune","",null,undefined]){
+ chart=drawPool([chartShip(4,"Neutre <&>",faction)]);
+ assert.match(chart,/<circle[^>]*fill="#8b98a5"/);
+ assert.match(chart,/Neutre &lt;&amp;&gt; — Sans faction/);
+}
+chart=drawPool([zetran,chartShip(4,"Neutre","aucune")]);
+assert.match(chart,/<circle[^>]*fill="#8b98a5"/);
+chart=drawPool([zetran,chartShip(5,"Rorkh","Melrehns",[3000,4000,3000])]);
+assert.equal((chart.match(/<circle /g)||[]).length,2);
+assert.match(chart,/<circle[^>]*fill="#009e73"/);
+assert.match(chart,/<circle[^>]*fill="#9c4938"/);
+assert.equal((drawPool([]).match(/<circle /g)||[]).length,0);
+chart=drawPool(catalogue);
+assert.equal((chart.match(/<circle /g)||[]).length,new Set(catalogue.map(s=>s.profile.join(","))).size);
+for(const ship of catalogue)assert.ok(chart.includes(ship.name.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))));
+console.log("Diagramme OK : couleurs par faction, profils regroupés, gris partagé/neutre, titres complets, sélection et filtres.");
+
 const {elements,links,queued}=harness("?t1=10&t2=20&t3=70");
 const get=id=>elements.get(id);
 assert.match(get("result-summary").innerHTML,/461/);assert.match(get("result-summary").innerHTML,/Minimum global démontré/);

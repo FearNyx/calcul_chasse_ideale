@@ -60,6 +60,38 @@ function convexHull(points) {
   const chain=ps=>{const out=[];for(const p of ps){while(out.length>=2&&cross(out.at(-2),out.at(-1),p)<=1e-8)out.pop();out.push(p);}return out;};
   return [...chain(unique).slice(0,-1),...chain([...unique].reverse()).slice(0,-1)];
 }
+// Couleurs fixes : une faction conserve sa couleur lorsque les filtres changent.
+const factionColors=new Map([
+  ["Republique Corporatiste Adreane","#0072b2"],
+  ["Duc","#b35c00"], ["Zetran","#009e73"], ["Amaranth","#aa4499"],
+  ["leanth","#6f51b5"], ["Melrehns","#9c4938"], ["Thelios","#697b00"]
+]);
+const neutralProfileColor="#8b98a5";
+const factionOf=ship=>typeof ship.faction==="string"&&ship.faction.trim().toLowerCase()!=="aucune"?ship.faction.trim():"";
+function profileGroups(pool){
+  const groups=new Map();
+  for(const ship of pool){
+    const key=ship.profile.join(",");
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(ship);
+  }
+  return [...groups.values()];
+}
+function profileDots(groups){
+  return groups.map(ships=>{
+    const [x,y]=point(ships[0].profile), factions=new Set(ships.map(factionOf));
+    const color=factions.size===1?(factionColors.get([...factions][0])||neutralProfileColor):neutralProfileColor;
+    const chosen=active?.items.some(i=>ships.some(s=>s.id===i.ship.id));
+    const title=ships.map(s=>esc(s.name)+" — "+esc(factionOf(s)||"Sans faction")+" — "+s.profile.map(pct).join(" / ")).join("\n");
+    return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.8)+'" fill="'+color+'" stroke="'+(chosen?"#222":"#fff")+'" stroke-width="'+(chosen?2:0.7)+'"><title>'+title+'</title></circle>';
+  }).join("");
+}
+function factionLegend(){
+  const present=new Set(currentPool.map(factionOf));
+  $("faction-legend").innerHTML=[...factionColors].filter(([name])=>present.has(name)).map(([name,color])=>
+    '<span><i class="legend-dot" style="background:'+color+'"></i>'+esc(name)+'</span>'
+  ).join("")+'<span><i class="legend-dot"></i>Plusieurs factions / sans faction</span>';
+}
 function drawChart(){
   const lines=[];
   for(let i=1;i<5;i++){const f=i*2000; for(let k=0;k<3;k++){
@@ -70,11 +102,12 @@ function drawChart(){
   let shape=hull.length>=3?'<polygon points="'+coords+'" fill="#428bca20" stroke="#428bca" stroke-width="1.5"/>':hull.length===2?'<polyline points="'+coords+'" fill="none" stroke="#428bca" stroke-width="2"/>':"";
   let activeShape="";
   if(active){const h=convexHull(active.items.map(i=>point(i.ship.profile))),p=h.map(v=>v.join(",")).join(" ");activeShape=h.length>=3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':h.length===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
-  const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#428bca":"#8b98a5")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
+  const groups=profileGroups(currentPool), dots=profileDots(groups);
+  factionLegend();
   const t=currentTarget?point(currentTarget):null;
-  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(v=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(v)).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
+  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(v=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(v)).join(" / ")+'</title></path>':"")+dots+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
   $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?(FleetSolver.balanced(currentTarget)?"33,333… %":pct(currentTarget[i])):"—")+'</strong></div>').join("");
-  $("chart-count").textContent=currentPool.length+" profils";
+  $("chart-count").textContent=groups.length+(groups.length===1?" profil":" profils")+" · "+currentPool.length+(currentPool.length===1?" vaisseau":" vaisseaux");
 }
 function renderCatalogue(){
   $("pool-count").textContent=currentPool.length;$("catalog-count").textContent="("+currentPool.length+")";
