@@ -16,6 +16,13 @@ Tous les chemins sont relatifs : compatible avec les pages de projet hébergées
 
 ## Utilisation
 
+Deux pages sont accessibles depuis les deux onglets du menu latéral :
+
+- **Simplifié** (`index.html`, page d’accueil) : saisir les trois proportions et consulter le tableau paginé des solutions, classées par capacité maximale puis moyenne, sur l’ensemble du catalogue.
+- **Avancé** (`avance.html`) : filtres, diagramme ternaire, bonus de combat, tris, assemblage, export et explications mathématiques.
+
+La composition cible valide est transmise dans les liens entre les deux pages. Les filtres restent propres à la page avancée.
+
 - Indiquer T1, T2 et T3, dont la somme doit être 100,00 %. Le solveur utilise des profils et cibles exacts à 0,01 point de pourcentage près.
 - Filtrer le catalogue par faction, type, châssis, profil T1/T2/T3 et capacité maximale.
 - Les solutions exactes sont recalculées automatiquement ; le tri par défaut minimise d'abord la plus grande capacité individuelle, puis la moyenne, puis le nombre de types. D'autres tris privilégient la quantité totale ou la diversité.
@@ -37,3 +44,5 @@ La recherche est O(n³) dans le nombre de profils ; elle n'énumère pas les qua
 ## Tests
 
 `node tests.js` (Node.js moderne) : vérifie les cas à un, deux et trois profils, les cibles impossibles, les tris, l'assemblage et le catalogue complet. Aucun module externe.
+
+`node tests-ui.js` vérifie les deux onglets, les résultats simplifiés, la pagination, la validation des proportions et le transfert de la cible entre les pages.
