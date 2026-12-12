@@ -1,4 +1,3 @@
-
 # AGENTS.md
 
 ## 1. Contexte du projet
@@ -58,6 +57,8 @@ de calcul afin d'éviter les divergences fonctionnelles.
 - Les profils de chasse T1, T2 et T3 sont représentés
   par des proportions comprises entre 0 et 1, dont
   la somme est égale à 1.
+- Dans le catalogue et le solveur, ces proportions sont encodées
+  en points de base entiers entre 0 et 10000, de somme 10000.
 - Le profil de chasse d'une flotte est calculé par
   moyenne pondérée des profils individuels, en fonction
   des quantités et des capacités de nef unitaires.
@@ -70,6 +71,29 @@ de calcul afin d'éviter les divergences fonctionnelles.
 - Ne pas présenter une recherche heuristique comme
   une recherche exhaustive.
 
+### 4.1. Optimisation entière
+
+- Pour les vaisseaux admissibles, noter x_i leur quantité,
+  c_i leur capacité unitaire strictement positive, p_ij leur
+  profil et t_j le profil cible, dans la même unité.
+- Minimiser C = somme_i(c_i * x_i), sous les contraintes
+  somme_i(c_i * x_i * (p_ij - t_j)) = 0 pour chaque catégorie j.
+  Deux contraintes de profil indépendantes suffisent, la troisième
+  découlant de la normalisation.
+- Imposer x_i entier non négatif et somme_i(x_i) >= 1.
+- Le théorème de Carathéodory garantit une représentation continue
+  avec au plus trois types, mais pas un optimum entier à trois types.
+- Utiliser la recherche géométrique pour obtenir des solutions initiales
+  et une borne supérieure, puis une recherche entière par séparation
+  et évaluation (Branch and Bound), sans limite de types.
+- Justifier mathématiquement les bornes et les règles d'élagage.
+- Vérifier les solutions exactes par produits en croix avec BigInt.
+- Distinguer la validité exacte d'une composition de la preuve de son
+  optimalité globale. Une interruption de recherche ne constitue pas
+  une preuve d'optimalité ni d'impossibilité.
+- Le budget actuel de recherche est de 50000 nœuds par défaut ;
+  documenter toute évolution et signaler les résultats non certifiés.
+
 ## 5. Règles métier
 
 - Exclure les vaisseaux dépourvus de chasse.
@@ -79,6 +103,13 @@ de calcul afin d'éviter les divergences fonctionnelles.
   de praticité d'une composition.
 - Prendre en compte le nombre de types de vaisseaux
   distincts dans l'évaluation de la praticité.
+- Minimiser en priorité la capacité totale de nef, et non la
+  capacité unitaire maximale ou moyenne.
+- Traiter le nombre de types distincts comme un critère secondaire.
+  Privilégier les alternatives non dominées sans prétendre fournir
+  un front de Pareto exhaustif tant que celui-ci n'est pas calculé.
+- Supprimer uniquement les véritables doublons du catalogue ;
+  conserver les vaisseaux distincts ayant des profils identiques.
 
 La qualité mathématique et la praticité métier doivent
 rester deux critères distincts.
@@ -123,6 +154,10 @@ Vérifier notamment :
 - Les filtres excluant tous les vaisseaux.
 - Les erreurs de saisie.
 - Les compositions proportionnellement équivalentes.
+- Les optimums nécessitant quatre, cinq, six types ou davantage.
+- La concordance avec une recherche exhaustive sur de petits problèmes.
+- La distinction entre une solution exacte certifiée optimale et une
+  solution exacte dont l'optimalité n'est pas démontrée.
 
 Ajouter un test de non-régression pour chaque bug corrigé.
 

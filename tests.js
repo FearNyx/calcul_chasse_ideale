@@ -12,11 +12,45 @@ assert.equal(S.solve([], [10000,0,0]).solutions.length,0);
 const b30=ship(2,30,b.profile);r=S.solve([a,b30],[3250,1750,5000]);assert.deepEqual(r.solutions[0].items.map(i=>i.quantity),[30n,1n]);
 const target=[1000,2000,7000];r=S.solve(catalogue,target);
 assert.equal(catalogue.length,58);assert.equal(r.tested,32567);assert.ok(r.solutions.length>3);
-const best=r.solutions[0];assert.deepEqual(best.items.map(i=>[i.ship.name,String(i.quantity)]),[["Iokah","360"],["Rorkh","15"],["Praexios","1"]]);
-assert.equal(best.capacity,405n);assert.equal(best.count,376n);assert.equal(best.max,30);
+const best=r.solutions[0];assert.deepEqual(best.items.map(i=>[i.ship.name,String(i.quantity)]),[["Inquadia","10"],["Iokah","50"],["Glaive","1"]]);
+assert.equal(best.capacity,90n);assert.equal(best.count,61n);assert.equal(best.max,30);
 for(const s of r.solutions){assert.ok(S.exact(s,target));assert.equal(s.items.map(i=>i.quantity).reduce(S.gcd,0n),1n);assert.ok(s.items.every(i=>i.quantity>0n));}
 const assembly=S.assemble(r.solutions.slice(0,3).map(solution=>({solution,multiplier:1n})));
-assert.equal(assembly.types,5);assert.equal(assembly.count,1068n);assert.equal(assembly.capacity,1155n);assert.ok(S.exact(assembly,target));
+assert.equal(assembly.types,5);assert.equal(assembly.count,270n);assert.equal(assembly.capacity,359n);assert.ok(S.exact(assembly,target));
+assert.equal(r.optimal,true);
+const four=[ship(1,1,[6000,0,4000]),ship(2,1,[0,3000,7000]),ship(3,1,[2000,6000,2000]),ship(4,1,[4000,2000,4000])];
+const t4=[3000,2750,4250];
+const r4=S.solve(four,t4);
+assert.equal(r4.optimal,true);assert.equal(r4.solutions[0].capacity,4n);assert.equal(r4.solutions[0].types,4);
+assert.ok(r4.solutions.some(s=>s.types<=3&&s.capacity>4n));
+assert.equal(S.solve(four,t4,"capacity",{nodeLimit:0}).optimal,false);
+for(const [profiles,t] of [
+  [[[3600,600,5800],[0,4200,5800],[1200,1800,7000],[2400,1800,5800],[3600,1200,5200]],[2160,1920,5920]],
+  [[[2400,2400,5200],[3600,0,6400],[0,0,10000],[1200,3600,5200],[2400,0,7600],[3600,600,5800]],[2200,1100,6700]]
+]){
+  const r=S.solve(profiles.map((p,i)=>ship(i,1,p)),t);
+  assert.equal(r.optimal,true);assert.equal(r.solutions[0].types,profiles.length);
+  assert.equal(r.solutions[0].capacity,BigInt(profiles.length));
+}
+
+// Independent exhaustive oracle for small capacity budgets.
+let state=7;const rand=n=>((state=(state*1664525+1013904223)>>>0)%n);
+for(let trial=0;trial<100;trial++){
+  const pool=Array.from({length:6},(_,i)=>{const a=rand(8),b=rand(9-a);return ship(i,1+rand(3),[a*1000,b*1000,10000-(a+b)*1000]);});
+  const t=pool[rand(pool.length)].profile;
+  // Also test mixtures whose weighted mean is representable in basis points.
+  const a=pool[0],b=pool[1],c=a.capacity+b.capacity;
+  const mixed=a.profile.map((v,k)=>(v*a.capacity+b.profile[k]*b.capacity)/c);
+  const target=S.validProfile(mixed)&&trial%2===0?mixed:t;
+  let min=BigInt(S.validProfile(mixed)&&trial%2===0?c:pool.find(s=>s.profile===t).capacity);
+  function brute(i,items,cap){
+    if(cap>min)return;
+    if(i===pool.length){const m=S.measure(items);if(S.exact(m,target)&&m.capacity<min)min=m.capacity;return;}
+    const sh=pool[i];for(let q=0n;cap+q*BigInt(sh.capacity)<=min;q++)brute(i+1,[...items,{ship:sh,quantity:q}],cap+q*BigInt(sh.capacity));
+  }
+  brute(0,[],0n);const result=S.solve(pool,target);
+  assert.equal(result.optimal,true);assert.equal(result.solutions[0].capacity,min);
+}
 const countSort=S.solve(catalogue,target,"count").solutions;
 assert.ok(countSort.every((s,i)=>i===0||countSort[i-1].count<=s.count));
 const bonus=S.bonus([1500,3000,5500],200,100);assert.equal(bonus.budget,100);assert.ok(Math.abs(bonus.structure-100)<1e-8);assert.ok(Math.abs(bonus.targeting-105)<1e-8);assert.ok(Math.abs(bonus.attack-195)<1e-8);

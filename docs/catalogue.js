@@ -2,7 +2,7 @@
 const CATALOGUE = [
   {
     "id": 1,
-    "name": "Sabre (9267654oq3)",
+    "name": "Sabre",
     "faction": "Republique Corporatiste Adreane",
     "type": "Croiseur",
     "chassis": "Corvette",
@@ -288,7 +288,7 @@ const CATALOGUE = [
   },
   {
     "id": 23,
-    "name": "Ontalia (91621xes86)",
+    "name": "Ontalia",
     "faction": "Duc",
     "type": "Croiseur",
     "chassis": "Intercepteur",
@@ -379,7 +379,7 @@ const CATALOGUE = [
   },
   {
     "id": 30,
-    "name": "Scramasax (9157494yzk)",
+    "name": "Scramasax",
     "faction": "Republique Corporatiste Adreane",
     "type": "Cuirassés",
     "chassis": "Bombardier Lourd",
@@ -392,7 +392,7 @@ const CATALOGUE = [
   },
   {
     "id": 31,
-    "name": "Fulgor (916197fiyt)",
+    "name": "Fulgor",
     "faction": "Amaranth",
     "type": "Cuirassés",
     "chassis": "Bombardier Lourd",
@@ -401,19 +401,6 @@ const CATALOGUE = [
       5500,
       0,
       4500
-    ]
-  },
-  {
-    "id": 32,
-    "name": "Scramasax (92650y27wg)",
-    "faction": "Republique Corporatiste Adreane",
-    "type": "Cuirassés",
-    "chassis": "Bombardier Lourd",
-    "capacity": 300,
-    "profile": [
-      2500,
-      2500,
-      5000
     ]
   },
   {
@@ -752,6 +739,19 @@ const CATALOGUE = [
       3500,
       4000,
       2500
+    ]
+  },
+  {
+    "id": 59,
+    "name": "Ventru",
+    "faction": "aucune",
+    "type": "Transporteurs",
+    "chassis": "Transporteur Express",
+    "capacity": 6,
+    "profile": [
+      2500,
+      2000,
+      5000,
     ]
   }
 ];
