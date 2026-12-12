@@ -62,6 +62,7 @@ Deux pages sont accessibles depuis les deux onglets du menu latéral :
 
 La composition cible valide est transmise dans les liens entre les deux pages. Les filtres restent propres à la page avancée.
 
+- La cible par défaut est l’équilibre exact **1:1:1**, affiché `33,33 / 33,33 / 33,33`. Cette seule exception représente trois tiers exacts, sans arrondi dans le moteur. Elle permet notamment de retrouver **2 Ition + 7 Rorkh**. Le bouton de complément T3 préserve ce cas.
 - Indiquer T1, T2 et T3, dont la somme doit être 100,00 %. Le solveur utilise des profils et cibles exacts à 0,01 point de pourcentage près.
 - Filtrer le catalogue par faction, type, châssis, profil T1/T2/T3 et capacité maximale.
 - Les solutions exactes sont recalculées automatiquement ; le tri par défaut minimise la capacité totale de nef. Les tris alternatifs ordonnent les solutions trouvées par quantité totale ou diversité.
@@ -87,3 +88,7 @@ La limite par défaut de 50 000 nœuds évite une recherche indéfinie dans le n
 `node tests.js` (Node.js moderne) : vérifie les cas à un, deux et trois profils, les cibles impossibles, les tris, l'assemblage et le catalogue complet. Aucun module externe.
 
 `node tests-ui.js` vérifie les deux onglets, les résultats simplifiés, la pagination, la validation des proportions et le transfert de la cible entre les pages.
+
+### Exception de cible équilibrée
+
+Les profils du catalogue restent des entiers de somme 10000. La cible spéciale `[3333,3333,3333]` désigne exclusivement le rapport exact 1:1:1, et non une somme de 9999 points. `validTarget` reconnaît cette exception ; `validProfile` reste strict pour le catalogue. Le moteur multiplie les profils par 3 et utilise la cible `[10000,10000,10000]` dans les contraintes géométriques et entières. Le contrôle final exige `3 × contribution_j = capacité_totale × 10000` avec BigInt. Aucune tolérance ni modification des capacités, de l’objectif ou du budget de 50000 nœuds n’est introduite. Les autres cibles restent limitées aux points de base. Les tiers sont arrondis uniquement pour l’affichage.

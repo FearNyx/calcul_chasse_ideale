@@ -14,7 +14,7 @@ function readPercent(el){
   if(!Number.isFinite(n)||n<0||n>100||Math.abs(n*100-rounded)>1e-6) throw Error("Les proportions doivent être comprises entre 0 et 100 %, au centième près.");
   return rounded;
 }
-function target(){const t=[1,2,3].map(i=>readPercent($("target"+i))); if(!FleetSolver.validProfile(t))throw Error("La composition cible doit totaliser exactement 100 %."); return t;}
+function target(){const t=[1,2,3].map(i=>readPercent($("target"+i))); if(!FleetSolver.validTarget(t))throw Error("La composition cible doit totaliser exactement 100 %."); return t;}
 function filterPool(){
   const allowed={};
   filterFields.forEach(([key])=>allowed[key]=new Set([...document.querySelectorAll('input[data-filter="'+key+'"]:checked')].map(e=>e.value)));
@@ -38,8 +38,8 @@ function makeFilters(){
 function updateStatus(){
   filterFields.forEach(([key])=>{const c=[...document.querySelectorAll('input[data-filter="'+key+'"]')];$("status-"+key).textContent=c.filter(i=>i.checked).length+" / "+c.length;});
   let raw=[1,2,3].map(i=>$("target"+i).valueAsNumber),sum=raw.reduce((a,b)=>a+b,0);
-  $("target-sum").textContent=Number.isFinite(sum)?decimal(sum)+" %":"—";
-  $("target-sum").classList.toggle("invalid",!Number.isFinite(sum)||Math.abs(sum-100)>1e-7);
+  $("target-sum").textContent=raw.every(v=>v===33.33)?"100 % · équilibre exact 1:1:1":Number.isFinite(sum)?decimal(sum)+" %":"—";
+  $("target-sum").classList.toggle("invalid",!raw.every(v=>v===33.33)&&(!Number.isFinite(sum)||Math.abs(sum-100)>1e-7));
   $("target-bar").innerHTML=raw.map((v,i)=>'<i style="width:'+Math.min(100,Math.max(0,Number.isFinite(v)?v:0))+'%;background:'+colors[i]+'"></i>').join("");
   updateBonus();
 }
@@ -52,7 +52,7 @@ function updateBonus(){
   }catch{$("bonus-output").innerHTML='<span class="muted tiny">Paramètres invalides</span>';}
 }
 const vertices=[[220,30],[35,350],[405,350]];
-function point(profile){return [0,1].map(k=>profile.reduce((a,p,i)=>a+p*vertices[i][k]/10000,0));}
+function point(profile){const total=profile.reduce((a,b)=>a+b,0);return [0,1].map(k=>profile.reduce((a,p,i)=>a+p*vertices[i][k]/total,0));}
 function convexHull(points) {
   const unique=[...new Map(points.map(p=>[p.join(","),p])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   if(unique.length<3)return unique;
@@ -72,8 +72,8 @@ function drawChart(){
   if(active){const h=convexHull(active.items.map(i=>point(i.ship.profile))),p=h.map(v=>v.join(",")).join(" ");activeShape=h.length>=3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':h.length===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
   const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#428bca":"#8b98a5")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
   const t=currentTarget?point(currentTarget):null;
-  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(pct).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
-  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?pct(currentTarget[i]):"—")+'</strong></div>').join("");
+  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(v=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(v)).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
+  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?(FleetSolver.balanced(currentTarget)?"33,333… %":pct(currentTarget[i])):"—")+'</strong></div>').join("");
   $("chart-count").textContent=currentPool.length+" profils";
 }
 function renderCatalogue(){
@@ -125,7 +125,7 @@ function compute(){
   drawChart();renderResults();renderAssembly();
 }
 function schedule(){updateStatus();clearTimeout(calculationTimer);calculationTimer=setTimeout(compute,120);}
-$("balance").onclick=()=>{const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*100)/100);compute();};
+$("balance").onclick=()=>{if([1,2,3].every(i=>$("target"+i).valueAsNumber===33.33)){compute();return;}const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*100)/100);compute();};
 $("reset-filters").onclick=()=>{document.querySelectorAll("[data-filter]").forEach(e=>e.checked=true);for(let i=1;i<=3;i++){$("min"+i).value=0;$("max"+i).value=100;}$("max-cap").value="";compute();};
 $("solve").onclick=compute;
 $("sort").onchange=()=>{solutions.sort((a,b)=>FleetSolver.compare(a,b,$("sort").value));page=0;renderResults();};

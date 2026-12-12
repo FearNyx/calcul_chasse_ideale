@@ -8,6 +8,11 @@
   const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
   const cross = (a,b,c) => BigInt(a[0]-c[0])*BigInt(b[1]-c[1])-BigInt(b[0]-c[0])*BigInt(a[1]-c[1]);
   const validProfile = p => Array.isArray(p) && p.length===3 && p.every(x=>Number.isSafeInteger(x)&&x>=0) && p.reduce((a,b)=>a+b,0)===10000;
+  // Seule exception aux cibles en points de base : équilibre exact 1:1:1.
+  const balanced = p => Array.isArray(p) && p.length===3 && p.every(v=>v===3333);
+  const validTarget = p => validProfile(p) || balanced(p);
+  const targetScale = p => balanced(p) ? 3 : 1;
+  const targetPoints = p => balanced(p) ? [10000,10000,10000] : p;
   const validate = ships => {
     const ids = new Set();
     for(const s of ships) {
@@ -27,7 +32,10 @@
       average:count?Number(capacity)/Number(count):0,
       profile:capacity?weighted.map(w=>Number(w)/Number(capacity)):null};
   }
-  function exact(m,target) { return m.capacity>0n && m.weighted.every((w,k)=>w===m.capacity*BigInt(target[k])); }
+  function exact(m,target) {
+    const scale=BigInt(targetScale(target)), goal=targetPoints(target);
+    return m.capacity>0n && m.weighted.every((w,k)=>w*scale===m.capacity*BigInt(goal[k]));
+  }
   function fromWeights(ships,weights) {
     const common=ships.reduce((a,s)=>lcm(a,BigInt(s.capacity)),1n);
     const raw=weights.map((w,i)=>w*(common/BigInt(ships[i].capacity)));
@@ -43,25 +51,26 @@
   }
   function compact(ships,target,mode="capacity") {
     validate(ships);
-    if(!validProfile(target)) throw new Error("La cible doit totaliser 100,00 %.");
+    if(!validTarget(target)) throw new Error("La cible doit totaliser 100,00 %.");
     const results=[]; let tested=0;
     const add=(ss,ww)=>{const s=fromWeights(ss,ww); if(!exact(s,target)) throw new Error("Échec du contrôle exact"); results.push(s);};
+    const scale=targetScale(target), goal=targetPoints(target);
     for(let i=0;i<ships.length;i++) {
-      const a=ships[i], A=a.profile; tested++;
-      if(A.every((v,k)=>v===target[k])) add([a],[1n]);
+      const a=ships[i], A=a.profile.map(v=>v*scale); tested++;
+      if(A.every((v,k)=>v===goal[k])) add([a],[1n]);
       for(let j=i+1;j<ships.length;j++) {
-        const b=ships[j], B=b.profile; tested++;
+        const b=ships[j], B=b.profile.map(v=>v*scale); tested++;
         const axis=A.findIndex((v,k)=>v!==B[k]);
         if(axis!==-1) {
-          const d=BigInt(A[axis]-B[axis]), v=BigInt(target[axis]-B[axis]);
+          const d=BigInt(A[axis]-B[axis]), v=BigInt(goal[axis]-B[axis]);
           const u=v*(d<0n?-1n:1n), total=abs(d);
-          if(u>0n && u<total && A.every((x,k)=>BigInt(x)*u+BigInt(B[k])*(total-u)===BigInt(target[k])*total)) add([a,b],[u,total-u]);
+          if(u>0n && u<total && A.every((x,k)=>BigInt(x)*u+BigInt(B[k])*(total-u)===BigInt(goal[k])*total)) add([a,b],[u,total-u]);
         }
         for(let k=j+1;k<ships.length;k++) {
-          const c=ships[k], C=c.profile; tested++;
+          const c=ships[k], C=c.profile.map(v=>v*scale); tested++;
           const det=cross(A,B,C); if(det===0n) continue;
           const sign=det<0n?-1n:1n;
-          const wa=cross(target,B,C)*sign, wb=cross(A,target,C)*sign, wc=abs(det)-wa-wb;
+          const wa=cross(goal,B,C)*sign, wb=cross(A,goal,C)*sign, wc=abs(det)-wa-wb;
           if(wa>0n && wb>0n && wc>0n) add([a,b,c],[wa,wb,wc]);
         }
       }
@@ -74,12 +83,13 @@
   // All pruning uses exact integer arithmetic, never floating point.
   function optimize(ships,target,seed,nodeLimit) {
     let best=seed, nodes=0, stopped=false;
+    const scale=targetScale(target), goal=targetPoints(target);
     const improvements=[];
     // Large ships first; close profiles last, so they can repair residuals.
     const ss=[...ships].sort((a,b)=>b.capacity-a.capacity ||
-      (Math.abs(b.profile[0]-target[0])+Math.abs(b.profile[1]-target[1]))-
-      (Math.abs(a.profile[0]-target[0])+Math.abs(a.profile[1]-target[1])));
-    const d=ss.map(s=>({c:BigInt(s.capacity),u:BigInt(s.profile[0]-target[0]),v:BigInt(s.profile[1]-target[1])}));
+      (Math.abs(b.profile[0]*scale-goal[0])+Math.abs(b.profile[1]*scale-goal[1]))-
+      (Math.abs(a.profile[0]*scale-goal[0])+Math.abs(a.profile[1]*scale-goal[1])));
+    const d=ss.map(s=>({c:BigInt(s.capacity),u:BigInt(s.profile[0]*scale-goal[0]),v:BigInt(s.profile[1]*scale-goal[1])}));
     const hull=points=>{
       const p=[...new Map(points.map(p=>[p.join(","),p])).values()].sort((a,b)=>cmp(a[0],b[0])||cmp(a[1],b[1]));
       if(p.length<2)return p;
@@ -149,10 +159,10 @@
     return measure([...map.values()].sort((a,b)=>a.ship.name.localeCompare(b.ship.name,"fr")));
   }
   function bonus(profile,fill,coherence) {
-    const b=25*(fill/100)*(1+coherence/100), [a,c,d]=profile.map(p=>p/10000);
+    const b=25*(fill/100)*(1+coherence/100), [a,c,d]=profile.map(p=>balanced(profile)?1/3:p/10000);
     return {budget:b,structure:100+b*(2*a-c),targeting:100+b*(2*c-d),attack:100+b*(2*d-a)};
   }
-  const api={solve,assemble,measure,exact,compare,bonus,validProfile,validate,gcd};
+  const api={solve,assemble,measure,exact,compare,bonus,validProfile,validTarget,balanced,validate,gcd};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
   else root.FleetSolver=api;
 })(typeof window!=="undefined"?window:globalThis);

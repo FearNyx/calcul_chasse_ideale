@@ -13,13 +13,13 @@ function readTarget() {
   if(values.some(v=>!Number.isFinite(v)||v<0||v>100||Math.abs(v*100-Math.round(v*100))>1e-6))
     throw Error("Les proportions doivent être comprises entre 0 et 100 %, au centième près.");
   const target=values.map(v=>Math.round(v*100));
-  if(!FleetSolver.validProfile(target))throw Error("La composition cible doit totaliser exactement 100 %.");
+  if(!FleetSolver.validTarget(target))throw Error("La composition cible doit totaliser exactement 100 %.");
   return target;
 }
 function updateBar(){
   const raw=inputs.map(e=>e.valueAsNumber),sum=raw.reduce((a,b)=>a+b,0);
-  $("target-sum").textContent=Number.isFinite(sum)?decimal(sum)+" %":"—";
-  $("target-sum").classList.toggle("invalid",!Number.isFinite(sum)||Math.abs(sum-100)>1e-7);
+  $("target-sum").textContent=raw.every(v=>v===33.33)?"100 % · équilibre exact 1:1:1":Number.isFinite(sum)?decimal(sum)+" %":"—";
+  $("target-sum").classList.toggle("invalid",!raw.every(v=>v===33.33)&&(!Number.isFinite(sum)||Math.abs(sum-100)>1e-7));
   $("target-bar").innerHTML=raw.map((v,i)=>'<i style="width:'+Math.min(100,Math.max(0,Number.isFinite(v)?v:0))+'%;background:'+colors[i]+'"></i>').join("");
 }
 function render(){
@@ -46,6 +46,6 @@ function compute(){
   page=0;render();
 }
 inputs.forEach(input=>input.addEventListener("input",()=>{updateBar();clearTimeout(timer);timer=setTimeout(compute,120);}));
-$("balance").onclick=()=>{const v=100-inputs[0].valueAsNumber-inputs[1].valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)inputs[2].value=String(Math.round(v*100)/100);compute();};
+$("balance").onclick=()=>{if([1,2,3].every(i=>$("target"+i).valueAsNumber===33.33)){compute();return;}const v=100-inputs[0].valueAsNumber-inputs[1].valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)inputs[2].value=String(Math.round(v*100)/100);compute();};
 $("solve").onclick=compute;
 compute();

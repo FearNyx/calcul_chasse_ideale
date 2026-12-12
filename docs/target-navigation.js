@@ -6,7 +6,7 @@
   const basisPoints = values => {
     if(values.some(v=>!Number.isFinite(v)||v<0||v>100||Math.abs(v*100-Math.round(v*100))>1e-6))return null;
     const points=values.map(v=>Math.round(v*100));
-    return points.reduce((a,b)=>a+b,0)===10000?points:null;
+    return FleetSolver.validTarget(points)?points:null;
   };
   const query=new URLSearchParams(location.search);
   if(keys.every(k=>query.has(k)&&query.get(k).trim()!=="")) {
