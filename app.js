@@ -4,7 +4,7 @@ const fmt=n=>n.toLocaleString("fr-FR");
 const pct=n=>(n/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %";
 const decimal=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:3});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const labels=["T1 · Escorteurs","T2 · Intercepteurs","T3 · Assauts"], colors=["#86a6e9","#65d5c0","#efac76"];
+const labels=["T1 · Escorteurs","T2 · Intercepteurs","T3 · Assauts"], colors=["#337ab7","#398439","#a66b17"];
 const filterFields=[["faction","Faction"],["type","Type"],["chassis","Châssis"]];
 const pageSize=8;
 let currentPool=[],currentTarget=null,solutions=[],selected=new Map(),active=null,page=0,tested=0,lastKey="",calculationTimer;
@@ -64,15 +64,15 @@ function drawChart(){
   const lines=[];
   for(let i=1;i<5;i++){const f=i*2000; for(let k=0;k<3;k++){
     const a=[0,0,0],b=[0,0,0];a[k]=b[k]=f;a[(k+1)%3]=10000-f;b[(k+2)%3]=10000-f;
-    const A=point(a),B=point(b);lines.push('<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" stroke="#2b3b4e" stroke-width="1"/>');
+    const A=point(a),B=point(b);lines.push('<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" stroke="#e1e5e9" stroke-width="1"/>');
   }}
   const hull=convexHull(currentPool.map(s=>point(s.profile))),coords=hull.map(p=>p.join(",")).join(" ");
-  let shape=hull.length>=3?'<polygon points="'+coords+'" fill="#72d7c61b" stroke="#72d7c6" stroke-width="1.5"/>':hull.length===2?'<polyline points="'+coords+'" fill="none" stroke="#72d7c6" stroke-width="2"/>':"";
+  let shape=hull.length>=3?'<polygon points="'+coords+'" fill="#428bca20" stroke="#428bca" stroke-width="1.5"/>':hull.length===2?'<polyline points="'+coords+'" fill="none" stroke="#428bca" stroke-width="2"/>':"";
   let activeShape="";
-  if(active){const p=active.items.map(i=>point(i.ship.profile).join(",")).join(" ");activeShape=active.types===3?'<polygon points="'+p+'" fill="#72d7c63d" stroke="#72d7c6" stroke-width="2.5"/>':active.types===2?'<polyline points="'+p+'" stroke="#72d7c6" stroke-width="3" fill="none"/>':"";}
-  const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#72d7c6":"#a4b9d1")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
+  if(active){const p=active.items.map(i=>point(i.ship.profile).join(",")).join(" ");activeShape=active.types===3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':active.types===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
+  const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#428bca":"#8b98a5")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
   const t=currentTarget?point(currentTarget):null;
-  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#67809b" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#efac76" stroke="#0b1421" stroke-width="2"><title>Cible '+currentTarget.map(pct).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
+  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(pct).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
   $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?pct(currentTarget[i]):"—")+'</strong></div>').join("");
   $("chart-count").textContent=currentPool.length+" profils";
 }
@@ -137,6 +137,10 @@ $("export").onclick=()=>{
   const link=document.createElement("a");link.href=url;link.download="flotte-chasse-ideale.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
 $("copy").onclick=async()=>{const text=assembled().items.map(i=>i.quantity+" × "+i.ship.name).join("\n");try{await navigator.clipboard.writeText(text);$("copy").textContent="Copié ✓";setTimeout(()=>$("copy").textContent="Copier la flotte",1800);}catch{const t=document.createElement("textarea");t.value=text;document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();$("copy").textContent=ok?"Copié ✓":"Copie indisponible";setTimeout(()=>$("copy").textContent="Copier la flotte",1800);}};
+document.querySelectorAll(".sidebar a[href^='#']").forEach(link=>link.addEventListener("click",()=>{
+  const section=document.getElementById(link.hash.slice(1));
+  if(section instanceof HTMLDetailsElement) section.open=true;
+}));
 makeFilters();
 document.querySelectorAll(".parameters input").forEach(el=>{el.addEventListener("input",el.id==="fill"||el.id==="coherence"?updateBonus:schedule);});
 $("catalog-total").textContent=CATALOGUE.length;compute();

@@ -2,6 +2,10 @@
 
 Application statique en HTML, CSS et JavaScript, sans dépendance, backend, CDN ni appel réseau. Les données de 58 vaisseaux avec chasse sont extraites de l'onglet « Copie de data » du tableur fourni (11/12/2026). Le catalogue est embarqué localement dans `catalogue.js`.
 
+## Identité graphique
+
+La présentation s’inspire des [Calculateurs Célestus de Gagn-Associates](https://gagnassociates.github.io/celestus/?option=batiments) : barre de navigation claire, menu latéral noir, panneaux bleus et contrôles compacts. Le CSS, le SVG et le HTML du solveur sont personnalisés ; aucun code ni actif de ce site de référence n’est distribué.
+
 ## Déploiement GitHub Pages
 
 1. Créer un dépôt GitHub et mettre **le contenu** de ce dossier à la racine (dont `index.html`).
