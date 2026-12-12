@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("fr-FR");
-const pct=n=>(n/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %";
+const pct=n=>(n/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:3})+" %";
 const decimal=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:3});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labels=["T1 · Escorteurs","T2 · Intercepteurs","T3 · Assauts"], colors=["#337ab7","#398439","#a66b17"];
@@ -9,12 +9,8 @@ const filterFields=[["faction","Faction"],["type","Type"],["chassis","Châssis"]
 const pageSize=8;
 let currentPool=[],currentTarget=null,solutions=[],selected=new Map(),active=null,page=0,tested=0,optimal=false,nodes=0,lastKey="",calculationTimer;
 const keyOf=s=>s.items.map(i=>i.ship.id).join("-");
-function readPercent(el){
-  const n=el.valueAsNumber, rounded=Math.round(n*100);
-  if(!Number.isFinite(n)||n<0||n>100||Math.abs(n*100-rounded)>1e-6) throw Error("Les proportions doivent être comprises entre 0 et 100 %, au centième près.");
-  return rounded;
-}
-function target(){const t=[1,2,3].map(i=>readPercent($("target"+i))); if(!FleetSolver.validProfile(t))throw Error("La composition cible doit totaliser exactement 100 %."); return t;}
+function readPercent(el){return FleetSolver.percentPoints(el.valueAsNumber);}
+function target(){return FleetSolver.targetFromPercent([1,2,3].map(i=>$("target"+i).valueAsNumber),3);}
 function filterPool(){
   const allowed={};
   filterFields.forEach(([key])=>allowed[key]=new Set([...document.querySelectorAll('input[data-filter="'+key+'"]:checked')].map(e=>e.value)));
@@ -38,8 +34,8 @@ function makeFilters(){
 function updateStatus(){
   filterFields.forEach(([key])=>{const c=[...document.querySelectorAll('input[data-filter="'+key+'"]')];$("status-"+key).textContent=c.filter(i=>i.checked).length+" / "+c.length;});
   let raw=[1,2,3].map(i=>$("target"+i).valueAsNumber),sum=raw.reduce((a,b)=>a+b,0);
-  $("target-sum").textContent=Number.isFinite(sum)?decimal(sum)+" %":"—";
-  $("target-sum").classList.toggle("invalid",!Number.isFinite(sum)||Math.abs(sum-100)>1e-7);
+  $("target-sum").textContent=raw.every(v=>v===33.33)?"100 % · équilibre exact 1:1:1":Number.isFinite(sum)?decimal(sum)+" %":"—";
+  $("target-sum").classList.toggle("invalid",!raw.every(v=>v===33.33)&&(!Number.isFinite(sum)||Math.abs(sum-100)>1e-7));
   $("target-bar").innerHTML=raw.map((v,i)=>'<i style="width:'+Math.min(100,Math.max(0,Number.isFinite(v)?v:0))+'%;background:'+colors[i]+'"></i>').join("");
   updateBonus();
 }
@@ -52,13 +48,45 @@ function updateBonus(){
   }catch{$("bonus-output").innerHTML='<span class="muted tiny">Paramètres invalides</span>';}
 }
 const vertices=[[220,30],[35,350],[405,350]];
-function point(profile){return [0,1].map(k=>profile.reduce((a,p,i)=>a+p*vertices[i][k]/10000,0));}
+function point(profile){const total=profile.reduce((a,b)=>a+b,0);return [0,1].map(k=>profile.reduce((a,p,i)=>a+p*vertices[i][k]/total,0));}
 function convexHull(points) {
   const unique=[...new Map(points.map(p=>[p.join(","),p])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   if(unique.length<3)return unique;
   const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
   const chain=ps=>{const out=[];for(const p of ps){while(out.length>=2&&cross(out.at(-2),out.at(-1),p)<=1e-8)out.pop();out.push(p);}return out;};
   return [...chain(unique).slice(0,-1),...chain([...unique].reverse()).slice(0,-1)];
+}
+// Couleurs fixes : une faction conserve sa couleur lorsque les filtres changent.
+const factionColors=new Map([
+  ["Republique Corporatiste Adreane","#0072b2"],
+  ["Duc","#b35c00"], ["Zetran","#009e73"], ["Amaranth","#aa4499"],
+  ["leanth","#6f51b5"], ["Melrehns","#9c4938"], ["Thelios","#697b00"]
+]);
+const neutralProfileColor="#8b98a5";
+const factionOf=ship=>typeof ship.faction==="string"&&ship.faction.trim().toLowerCase()!=="aucune"?ship.faction.trim():"";
+function profileGroups(pool){
+  const groups=new Map();
+  for(const ship of pool){
+    const key=ship.profile.join(",");
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(ship);
+  }
+  return [...groups.values()];
+}
+function profileDots(groups){
+  return groups.map(ships=>{
+    const [x,y]=point(ships[0].profile), factions=new Set(ships.map(factionOf));
+    const color=factions.size===1?(factionColors.get([...factions][0])||neutralProfileColor):neutralProfileColor;
+    const chosen=active?.items.some(i=>ships.some(s=>s.id===i.ship.id));
+    const title=ships.map(s=>esc(s.name)+" — "+esc(factionOf(s)||"Sans faction")+" — "+s.profile.map(pct).join(" / ")).join("\n");
+    return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.8)+'" fill="'+color+'" stroke="'+(chosen?"#222":"#fff")+'" stroke-width="'+(chosen?2:0.7)+'"><title>'+title+'</title></circle>';
+  }).join("");
+}
+function factionLegend(){
+  const present=new Set(currentPool.map(factionOf));
+  $("faction-legend").innerHTML=[...factionColors].filter(([name])=>present.has(name)).map(([name,color])=>
+    '<span><i class="legend-dot" style="background:'+color+'"></i>'+esc(name)+'</span>'
+  ).join("")+'<span><i class="legend-dot"></i>Plusieurs factions / sans faction</span>';
 }
 function drawChart(){
   const lines=[];
@@ -70,11 +98,12 @@ function drawChart(){
   let shape=hull.length>=3?'<polygon points="'+coords+'" fill="#428bca20" stroke="#428bca" stroke-width="1.5"/>':hull.length===2?'<polyline points="'+coords+'" fill="none" stroke="#428bca" stroke-width="2"/>':"";
   let activeShape="";
   if(active){const h=convexHull(active.items.map(i=>point(i.ship.profile))),p=h.map(v=>v.join(",")).join(" ");activeShape=h.length>=3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':h.length===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
-  const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#428bca":"#8b98a5")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
+  const groups=profileGroups(currentPool), dots=profileDots(groups);
+  factionLegend();
   const t=currentTarget?point(currentTarget):null;
-  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(pct).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
-  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?pct(currentTarget[i]):"—")+'</strong></div>').join("");
-  $("chart-count").textContent=currentPool.length+" profils";
+  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map((v,i)=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(FleetSolver.targetPercent(currentTarget,i)*100)).join(" / ")+'</title></path>':"")+dots+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
+  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?(FleetSolver.balanced(currentTarget)?"33,333… %":pct(FleetSolver.targetPercent(currentTarget,i)*100)):"—")+'</strong></div>').join("");
+  $("chart-count").textContent=groups.length+(groups.length===1?" profil":" profils")+" · "+currentPool.length+(currentPool.length===1?" vaisseau":" vaisseaux");
 }
 function renderCatalogue(){
   $("pool-count").textContent=currentPool.length;$("catalog-count").textContent="("+currentPool.length+")";
@@ -82,7 +111,7 @@ function renderCatalogue(){
 }
 function renderResults(){
   const total=solutions.length, pages=Math.max(1,Math.ceil(total/pageSize));page=Math.min(page,pages-1);
-  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' exacte'+(total===1?"":"s")+' · '+fmt(nodes)+' nœuds entiers · '+(total?(optimal?'Minimum global de nef démontré':'Minimum de nef non certifié : limite de recherche atteinte'):'');
+  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' exacte'+(total===1?"":"s")+' · '+fmt(nodes)+' nœuds entiers · '+(total?(optimal?'':''):'');
   if(!total){
     $("results").innerHTML='<div class="empty"><strong>'+(!currentTarget?"Cible invalide":currentPool.length?"Aucune solution exacte":"Pool vide")+'</strong>'+(!currentTarget?"Corrige les proportions de la cible.":currentPool.length?"La cible est hors de l’espace atteignable de ce pool. Élargis les filtres ou modifie la composition.":"Élargis les filtres pour inclure des vaisseaux.")+'</div>';
     $("pagination").innerHTML="";return;
@@ -125,7 +154,7 @@ function compute(){
   drawChart();renderResults();renderAssembly();
 }
 function schedule(){updateStatus();clearTimeout(calculationTimer);calculationTimer=setTimeout(compute,120);}
-$("balance").onclick=()=>{const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*100)/100);compute();};
+$("balance").onclick=()=>{if([1,2,3].every(i=>$("target"+i).valueAsNumber===33.33)){compute();return;}const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*1000)/1000);compute();};
 $("reset-filters").onclick=()=>{document.querySelectorAll("[data-filter]").forEach(e=>e.checked=true);for(let i=1;i<=3;i++){$("min"+i).value=0;$("max"+i).value=100;}$("max-cap").value="";compute();};
 $("solve").onclick=compute;
 $("sort").onchange=()=>{solutions.sort((a,b)=>FleetSolver.compare(a,b,$("sort").value));page=0;renderResults();};
@@ -142,5 +171,5 @@ document.querySelectorAll(".sidebar a[href^='#']").forEach(link=>link.addEventLi
   if(section instanceof HTMLDetailsElement) section.open=true;
 }));
 makeFilters();
-document.querySelectorAll(".parameters input").forEach(el=>{el.addEventListener("input",el.id==="fill"||el.id==="coherence"?updateBonus:schedule);});
+document.querySelectorAll(".parameters input").forEach(el=>{if(el.id.startsWith("bonus-"))return;el.addEventListener("input",el.id==="fill"||el.id==="coherence"?updateBonus:schedule);});
 $("catalog-total").textContent=CATALOGUE.length;compute();

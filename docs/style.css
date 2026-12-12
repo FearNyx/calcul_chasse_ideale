@@ -34,3 +34,5 @@
 .simple-shell footer{margin-top:auto}
 [hidden]{display:none!important}
 @media(max-width:650px){.simple-target .target-inputs{gap:7px}.simple-target .target-inputs label{font-size:11px}.simple-target .target-inputs input{font-size:15px}.simple-shell .simple-results-wrap{overflow:auto}}
+
+.inverse-bonus input[readonly]{background:#eee;color:#333;font-weight:600;cursor:default}

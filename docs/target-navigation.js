@@ -3,20 +3,18 @@
   "use strict";
   const inputs=[1,2,3].map(i=>document.getElementById("target"+i));
   const keys=["t1","t2","t3"];
-  const basisPoints = values => {
-    if(values.some(v=>!Number.isFinite(v)||v<0||v>100||Math.abs(v*100-Math.round(v*100))>1e-6))return null;
-    const points=values.map(v=>Math.round(v*100));
-    return points.reduce((a,b)=>a+b,0)===10000?points:null;
+  const parseTarget = values => {
+    try{return FleetSolver.targetFromPercent(values,3);}catch{return null;}
   };
   const query=new URLSearchParams(location.search);
   if(keys.every(k=>query.has(k)&&query.get(k).trim()!=="")) {
-    const saved=basisPoints(keys.map(k=>Number(query.get(k))));
-    if(saved)inputs.forEach((input,i)=>input.value=String(saved[i]/100));
+    const saved=parseTarget(keys.map(k=>Number(query.get(k))));
+    if(saved)inputs.forEach((input,i)=>input.value=String(FleetSolver.targetPercent(saved,i)));
   }
   function update() {
-    const points=basisPoints(inputs.map(e=>e.valueAsNumber));
+    const points=parseTarget(inputs.map(e=>e.valueAsNumber));
     const query=new URLSearchParams();
-    if(points)keys.forEach((key,i)=>query.set(key,String(points[i]/100)));
+    if(points)keys.forEach((key,i)=>query.set(key,String(FleetSolver.targetPercent(points,i))));
     document.querySelectorAll(".sidebar a[data-page]").forEach(link=>{
       link.href=link.dataset.page+".html"+(points?"?"+query.toString():"");
     });
@@ -24,5 +22,49 @@
   inputs.forEach(input=>input.addEventListener("input",update));
   // Le bouton de complément T3 modifie la valeur par programmation.
   document.getElementById("balance")?.addEventListener("click",()=>queueMicrotask(update));
+  const bonusButton=document.getElementById("bonus-search");
+  if(bonusButton){
+    const status=document.getElementById("bonus-search-status");
+    const bonusInputs=["bonus-structure","bonus-targeting","bonus-attack","fill","coherence"].map(id=>document.getElementById(id));
+    // Sans min, l'attribut value sert de base au pas HTML : 133,333…
+    // décalerait tous les incréments. Garder la valeur courante, mais ancrer
+    // les flèches sur les centièmes de zéro, sans arrondir la cible initiale.
+    bonusInputs.slice(0,3).forEach(input=>{
+      const initial=input.value;
+      input.removeAttribute("value");
+      input.value=initial;
+    });
+    function updateBonusTotal(){
+      const totalField=document.getElementById("bonus-total");
+      const values=bonusInputs.slice(0,3).map(e=>e.valueAsNumber);
+      const total=values.reduce((a,b)=>a+b,0);
+      if(!values.every(Number.isFinite)||!Number.isFinite(total)){
+        totalField.value="—";return;
+      }
+      const difference=total-400, reached=Math.abs(difference)<1e-10;
+      const format=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:12});
+      totalField.value=format(reached?400:total)+" %";
+    }
+    bonusInputs.slice(0,3).forEach(input=>input.addEventListener("input",updateBonusTotal));
+    updateBonusTotal();
+    [...inputs,...bonusInputs].forEach(input=>input.addEventListener("input",()=>{status.textContent="";status.hidden=true;}));
+    const rounding=document.getElementById("bonus-rounding");
+    rounding?.addEventListener("change",()=>{status.textContent="";status.hidden=true;});
+    bonusButton.addEventListener("click",()=>{
+      updateBonusTotal();
+      try{
+        const decimals=rounding?Number(rounding.value):2;
+        const result=FleetSolver.inverseBonus(bonusInputs.slice(0,3).map(e=>e.valueAsNumber),bonusInputs[3].valueAsNumber,bonusInputs[4].valueAsNumber,decimals);
+        inputs.forEach((input,i)=>input.value=String(FleetSolver.targetPercent(result.target,i)));
+        update();
+        document.getElementById("solve").click();
+        const format=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:Math.max(2,decimals)});
+        const profile=FleetSolver.balanced(result.target)?"équilibre exact 1:1:1":result.target.map((v,i)=>format(FleetSolver.targetPercent(result.target,i))+" %").join(" / ");
+        status.hidden=!result.rounded;
+        status.textContent=result.rounded?"Profil arrondi à "+decimals+" décimale(s) de pourcentage : "+profile+". Bonus réellement visés (structure / ciblage / attaque) : "+result.achieved.map(v=>format(v)+" %").join(" / ")+". Les solutions sont exactes pour ce profil, pas pour les bonus saisis.":"";
+        status.classList.toggle("error",false);
+      }catch(error){status.textContent="";status.hidden=true;document.getElementById("input-error").textContent=error.message;}
+    });
+  }
   update();
 })();
