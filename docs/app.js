@@ -111,7 +111,7 @@ function renderCatalogue(){
 }
 function renderResults(){
   const total=solutions.length, pages=Math.max(1,Math.ceil(total/pageSize));page=Math.min(page,pages-1);
-  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' exacte'+(total===1?"":"s")+' · '+fmt(nodes)+' nœuds entiers · '+(total?(optimal?'Minimum global de nef démontré':'Minimum de nef non certifié : limite de recherche atteinte'):'');
+  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' exacte'+(total===1?"":"s")+' · '+fmt(nodes)+' nœuds entiers · '+(total?(optimal?'':''):'');
   if(!total){
     $("results").innerHTML='<div class="empty"><strong>'+(!currentTarget?"Cible invalide":currentPool.length?"Aucune solution exacte":"Pool vide")+'</strong>'+(!currentTarget?"Corrige les proportions de la cible.":currentPool.length?"La cible est hors de l’espace atteignable de ce pool. Élargis les filtres ou modifie la composition.":"Élargis les filtres pour inclure des vaisseaux.")+'</div>';
     $("pagination").innerHTML="";return;

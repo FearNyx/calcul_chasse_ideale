@@ -35,23 +35,21 @@
       input.value=initial;
     });
     function updateBonusTotal(){
-      const totalField=document.getElementById("bonus-total"), hint=document.getElementById("bonus-total-status");
+      const totalField=document.getElementById("bonus-total");
       const values=bonusInputs.slice(0,3).map(e=>e.valueAsNumber);
       const total=values.reduce((a,b)=>a+b,0);
       if(!values.every(Number.isFinite)||!Number.isFinite(total)){
-        totalField.value="—";hint.textContent="Renseignez les trois bonus pour afficher leur total.";return;
+        totalField.value="—";return;
       }
       const difference=total-400, reached=Math.abs(difference)<1e-10;
       const format=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:12});
       totalField.value=format(reached?400:total)+" %";
-      hint.textContent=reached?"Total de 400 % atteint.":difference<0?"Il manque "+format(-difference)+" point(s) pour atteindre 400 %.":"Le total dépasse 400 % de "+format(difference)+" point(s).";
-      hint.textContent+=" Repère valable pour un remplissage de 200 % et une cohérence de 100 %.";
     }
     bonusInputs.slice(0,3).forEach(input=>input.addEventListener("input",updateBonusTotal));
     updateBonusTotal();
-    [...inputs,...bonusInputs].forEach(input=>input.addEventListener("input",()=>{status.textContent="";}));
+    [...inputs,...bonusInputs].forEach(input=>input.addEventListener("input",()=>{status.textContent="";status.hidden=true;}));
     const rounding=document.getElementById("bonus-rounding");
-    rounding?.addEventListener("change",()=>{status.textContent="";});
+    rounding?.addEventListener("change",()=>{status.textContent="";status.hidden=true;});
     bonusButton.addEventListener("click",()=>{
       updateBonusTotal();
       try{
@@ -62,9 +60,10 @@
         document.getElementById("solve").click();
         const format=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:Math.max(2,decimals)});
         const profile=FleetSolver.balanced(result.target)?"équilibre exact 1:1:1":result.target.map((v,i)=>format(FleetSolver.targetPercent(result.target,i))+" %").join(" / ");
-        status.textContent=(result.rounded?"Profil arrondi à "+decimals+" décimale(s) de pourcentage : ":"Profil calculé : ")+profile+". Bonus "+(result.rounded?"réellement visés":"correspondants")+" (structure / ciblage / attaque) : "+result.achieved.map(v=>format(v)+" %").join(" / ")+". Les solutions sont exactes pour ce profil"+(result.rounded?", pas pour les bonus saisis.":".");
+        status.hidden=!result.rounded;
+        status.textContent=result.rounded?"Profil arrondi à "+decimals+" décimale(s) de pourcentage : "+profile+". Bonus réellement visés (structure / ciblage / attaque) : "+result.achieved.map(v=>format(v)+" %").join(" / ")+". Les solutions sont exactes pour ce profil, pas pour les bonus saisis.":"";
         status.classList.toggle("error",false);
-      }catch(error){status.textContent=error.message;status.classList.toggle("error",true);}
+      }catch(error){status.textContent="";status.hidden=true;document.getElementById("input-error").textContent=error.message;}
     });
   }
   update();

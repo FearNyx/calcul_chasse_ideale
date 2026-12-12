@@ -15,7 +15,6 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><svg class="brand-mark" width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4c2.6-1.6 5-1.7 6-1.4.3 1 .2 3.4-1.4 6l-5.8 6.7-4.1-4.1L14 4Z" fill="currentColor"/><path d="M9 10 5 11 3 15l5-1m6 1-1 4-4 2 1-5M4 20l3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.7" cy="7.5" r="1.5" fill="#fafafa"/></svg><span>Calculateurs — Chasse idéale</span></a>
-  <div class="top-info"><span class="online-dot"></span> Calcul local · sans serveur</div>
 </header>
 <nav class="sidebar" aria-label="Navigation du calculateur">
   <a href="index.html" data-page="index"><span aria-hidden="true">◈</span> Simplifié</a>
@@ -36,25 +35,21 @@
 <div class="sum-row"><div class="profile-bar" id="target-bar" aria-hidden="true"></div><span id="target-sum" aria-live="polite">100 %</span></div>
 <button class="subtle" id="balance" type="button">Compléter T3 automatiquement</button>
 <details class="bonus inverse-bonus"><summary>Rechercher par bonus finaux</summary>
-<p class="muted small">Valeurs finales en % : 100 % = valeur de base. La chasse correspondante sera calculée avant la recherche de flotte.</p>
 <div class="target-inputs">
 <label>Structure (%)<input type="number" id="bonus-structure" step="0.01" value="133.33333333333333"></label>
 <label>Ciblage (%)<input type="number" id="bonus-targeting" step="0.01" value="133.33333333333333"></label>
 <label>Attaque (%)<input type="number" id="bonus-attack" step="0.01" value="133.33333333333333"></label>
 </div>
-<label>Total des bonus (%)<input type="text" id="bonus-total" readonly aria-describedby="bonus-total-status" value="400 %"></label>
-<p id="bonus-total-status" class="muted small" role="status" aria-live="polite">Repère : 400 % avec un remplissage de 200 % et une cohérence de 100 %.</p>
-<p class="muted tiny">Utilise le remplissage et la cohérence du panneau « Bonus de combat » ci-dessous.</p>
-<p class="muted tiny">La cohérence est saisie manuellement : sa formule dans le jeu est inconnue.</p>
+<label>Total des bonus (%)<input type="text" id="bonus-total" readonly value="400 %"></label>
 <label>Arrondi de la chasse calculée<select id="bonus-rounding"><option value="0">0 chiffre après la virgule</option><option value="1">1 chiffre après la virgule</option><option value="2" selected>2 chiffres après la virgule</option><option value="3">3 chiffres après la virgule</option></select></label>
 <button type="button" class="secondary" id="bonus-search">Calculer la chasse et rechercher</button>
-<p id="bonus-search-status" class="small" role="status" aria-live="polite"></p>
+<p id="bonus-search-status" hidden class="small" role="status" aria-live="polite"></p>
 </details>
 
-<details class="bonus" open><summary>Bonus de combat <span>facultatif</span></summary><div class="two-col"><label>Remplissage (%)<input type="number" id="fill" min="0" step="1" value="200"></label><label>Cohérence (%)<input type="number" id="coherence" min="0" max="100" step="1" value="100"></label></div><div class="bonus-output" id="bonus-output"></div><p class="muted tiny">Cohérence renseignée manuellement : formule du jeu inconnue.</p></details>
+<details class="bonus" open><summary>Bonus de combat <span>facultatif</span></summary><div class="two-col"><label>Remplissage (%)<input type="number" id="fill" min="0" step="1" value="200"></label><label>Cohérence (%)<input type="number" id="coherence" min="0" max="100" step="1" value="100"></label></div><div class="bonus-output" id="bonus-output"></div></details>
 <hr>
 <div class="panel-title"><span class="number">02</span><h2>Pool de vaisseaux</h2></div>
-<p class="muted small"><strong id="pool-count">58</strong> vaisseaux admissibles · sans chasse exclus</p>
+<p class="muted small"><strong id="pool-count">58</strong> vaisseaux admissibles</p>
 <div id="categorical-filters"></div>
 <details class="filter-details"><summary>Proportions individuelles (T1, T2, T3)</summary><div class="limits" id="profile-filters"></div></details>
 <label class="capacity-label">Capacité de nef maximale <input type="number" id="max-cap" min="1" step="1" placeholder="Sans limite"></label>
@@ -71,5 +66,5 @@
 <details class="panel catalog-panel" id="catalog-panel"><summary><span class="number">06</span> Catalogue admissible <span class="muted" id="catalog-count"></span></summary><div class="table-wrap"><table><thead><tr><th>Vaisseau</th><th>Faction</th><th>Type</th><th>Châssis</th><th>Cap.</th><th>T1</th><th>T2</th><th>T3</th></tr></thead><tbody id="catalog-rows"></tbody></table></div></details>
 <details class="panel method" id="method"><summary>Comment fonctionne le solveur ?</summary><p>Le profil global est une moyenne pondérée par quantité × capacité de nef. La somme des proportions vaut 100 %. Les solutions géométriques à un, deux ou trois types donnent une première borne réalisable.</p><p>Le moteur optimise ensuite les quantités entières sans limiter le nombre de types. Il minimise la somme des capacités de nef et élimine les branches impossibles par des bornes géométriques continues et des contraintes de divisibilité. Les vérifications sont exactes (BigInt).</p><p>Si la limite de recherche est atteinte, les résultats restent exacts mais le minimum n'est pas certifié. Les alternatives proposées ne constituent pas une énumération exhaustive ni un front de Pareto complet. La formule de cohérence du jeu reste inconnue.</p></details>
 </div></div>
-<footer>Chasse idéale · Calculs effectués sur cet appareil<br><span>Interface inspirée des <a href="https://gagnassociates.github.io/celestus/?option=batiments" target="_blank" rel="noopener noreferrer">Calculateurs Célestus de Gagn-Associates</a> · Application indépendante.</span></footer>
+<footer><span>Interface inspirée des <a href="https://gagnassociates.github.io/celestus/?option=batiments" target="_blank" rel="noopener noreferrer">Calculateurs Célestus de Gagn-Associates</a> · Application indépendante.</span></footer>
 </main></body></html>

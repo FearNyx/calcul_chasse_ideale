@@ -16,7 +16,7 @@ function harness(search="",rounding=false){
       dispatch(name){(this.listeners[name]||[]).forEach(fn=>fn());this["on"+name]?.();}
     };
   }
-  for(const id of ["target1","target2","target3","target-sum","target-bar","balance","solve","input-error","simple-table","empty-results","results","pagination","result-summary","prev","next","bonus-structure","bonus-targeting","bonus-attack","fill","coherence","bonus-search","bonus-search-status","bonus-total","bonus-total-status"])
+  for(const id of ["target1","target2","target3","target-sum","target-bar","balance","solve","input-error","simple-table","empty-results","results","pagination","result-summary","prev","next","bonus-structure","bonus-targeting","bonus-attack","fill","coherence","bonus-search","bonus-search-status","bonus-total"])
     elements.set(id,element());
   [1,2,3].map(i=>source("index.html").match(new RegExp('id="target'+i+'"[^>]*value="([^\"]+)"'))[1]).forEach((value,i)=>elements.get("target"+(i+1)).value=value);
   for(const id of ["bonus-structure","bonus-targeting","bonus-attack","fill","coherence"])
@@ -71,7 +71,7 @@ console.log("Diagramme OK : couleurs par faction, profils regroupés, gris parta
 
 const {elements,links,queued}=harness("?t1=10&t2=20&t3=70");
 const get=id=>elements.get(id);
-assert.match(get("result-summary").innerHTML,/461/);assert.match(get("result-summary").innerHTML,/Minimum global démontré/);
+assert.equal(get("result-summary").innerHTML,'<strong>461</strong> solutions exactes · Classement : capacité totale de nef.');
 assert.match(get("results").innerHTML,/10.*Inquadia.*50.*Iokah/);
 assert.equal((get("results").innerHTML.match(/<tr>/g)||[]).length,15);
 assert.equal(links[1].href,"avance.html?t1=10&t2=20&t3=70");
@@ -113,7 +113,8 @@ const inverse=harness();
 const inverseGet=id=>inverse.elements.get(id);
 inverseGet("bonus-search").click();
 assert.equal(inverseGet("target1").value,"33.33");
-assert.match(inverseGet("bonus-search-status").textContent,/équilibre exact 1:1:1/);
+assert.equal(inverseGet("bonus-search-status").textContent,"");
+assert.equal(inverseGet("bonus-search-status").hidden,true);
 assert.equal(inverseGet("input-error").textContent,"");
 ["100","105","195"].forEach((value,i)=>inverseGet(["bonus-structure","bonus-targeting","bonus-attack"][i]).value=value);
 inverseGet("bonus-search").click();
@@ -123,7 +124,8 @@ assert.equal(inverseGet("input-error").textContent,"");
 const prior=inverseGet("results").innerHTML;
 inverseGet("bonus-structure").value="999";
 inverseGet("bonus-search").click();
-assert.match(inverseGet("bonus-search-status").textContent,/incompatibles/);
+assert.match(inverseGet("input-error").textContent,/incompatibles/);
+assert.equal(inverseGet("bonus-search-status").hidden,true);
 assert.equal(inverseGet("target1").value,"15");
 assert.equal(inverseGet("results").innerHTML,prior);
 inverseGet("bonus-structure").value="100";inverseGet("bonus-structure").dispatch("input");
@@ -176,17 +178,14 @@ console.log("Arrondi avancé OK : choix 0 à 3, cible, diagramme et navigation."
 const totalHarness=harness();
 const totalGet=id=>totalHarness.elements.get(id);
 assert.equal(totalGet("bonus-total").value,"400 %");
-assert.match(totalGet("bonus-total-status").textContent,/400 % atteint/);
 function setBonuses(values){
  ["bonus-structure","bonus-targeting","bonus-attack"].forEach((id,i)=>totalGet(id).value=values[i]);
  totalGet("bonus-attack").dispatch("input");
 }
 setBonuses(["100","105","194.99"]);
 assert.equal(totalGet("bonus-total").value,"399,99 %");
-assert.match(totalGet("bonus-total-status").textContent,/Il manque 0,01/);
 setBonuses(["100","105","195.01"]);
 assert.equal(totalGet("bonus-total").value,"400,01 %");
-assert.match(totalGet("bonus-total-status").textContent,/dépasse 400 % de 0,01/);
 setBonuses(["100","105","194.999"]);
 assert.equal(totalGet("bonus-total").value,"399,999 %");
 setBonuses(["100","105",""]);
@@ -195,7 +194,7 @@ setBonuses(["100","105","195"]);
 assert.equal(totalGet("bonus-total").value,"400 %");
 for(const page of ["index.html","avance.html"])
  assert.match(source(page),/id="bonus-total"[^>]*readonly/);
-console.log("Total des bonus OK : initialisation, mise à jour immédiate, écarts, précision et champ en lecture seule dans les deux pages.");
+console.log("Total des bonus OK : initialisation, mise à jour immédiate, précision et champ en lecture seule dans les deux pages.");
 
 const spinner=harness();
 for(const id of ["bonus-structure","bonus-targeting","bonus-attack"]){
@@ -210,3 +209,12 @@ for(const page of ["index.html","avance.html"]){
  assert.match(source(page),/id="coherence"[^>]*step="1"/);
 }
 console.log("Configuration des flèches OK : pas explicites, base à zéro et équilibre initial préservé.");
+
+for(const page of ["index.html","avance.html"]){
+ const section=source(page).split('<details class="bonus inverse-bonus">')[1].split('</details>')[0];
+ assert.equal((section.match(/<p\b/g)||[]).length,1);
+ assert.match(section,/id="bonus-search-status" hidden/);
+ assert.doesNotMatch(section,/bonus-total-status/);
+}
+assert.equal(inverseGet("bonus-search-status").hidden,false);
+console.log("Messages allégés OK : seul l’arrondi est affiché dans la recherche par bonus.");

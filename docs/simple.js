@@ -21,7 +21,7 @@ function updateBar(){
 function render(){
   const total=solutions.length,pages=Math.max(1,Math.ceil(total/pageSize));
   page=Math.min(page,pages-1);
-  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?" exacte":"s exactes")+' · Classement : capacité totale de nef. '+(total?(optimal?'Minimum global démontré.':'Minimum non certifié : limite de recherche atteinte.'):'')+'';
+  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?" exacte":"s exactes")+' · Classement : capacité totale de nef.';
   $("simple-table").hidden=total===0;
   $("empty-results").hidden=total>0;
   $("empty-results").textContent=$("input-error").textContent?"Corrigez la composition cible.":"Aucune combinaison exacte avec le catalogue disponible.";
