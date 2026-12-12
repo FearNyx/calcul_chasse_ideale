@@ -6,7 +6,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const colors=["#337ab7","#398439","#a66b17"];
 const inputs=[1,2,3].map(i=>$("target"+i));
 const pageSize=15;
-let page=0,solutions=[],timer;
+let page=0,solutions=[],timer,optimal=false;
 
 function readTarget() {
   const values=inputs.map(e=>e.valueAsNumber);
@@ -25,7 +25,7 @@ function updateBar(){
 function render(){
   const total=solutions.length,pages=Math.max(1,Math.ceil(total/pageSize));
   page=Math.min(page,pages-1);
-  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?" exacte":"s exactes")+' · Classement : capacité de nef maximale, puis moyenne.';
+  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?" exacte":"s exactes")+' · Classement : capacité totale de nef. '+(total?(optimal?'Minimum global démontré.':'Minimum non certifié : limite de recherche atteinte.'):'')+'';
   $("simple-table").hidden=total===0;
   $("empty-results").hidden=total>0;
   $("empty-results").textContent=$("input-error").textContent?"Corrigez la composition cible.":"Aucune combinaison exacte avec le catalogue disponible.";
@@ -40,9 +40,9 @@ function compute(){
   clearTimeout(timer);
   updateBar();
   try{
-    solutions=FleetSolver.solve(CATALOGUE,readTarget(),"capacity").solutions;
+    const r=FleetSolver.solve(CATALOGUE,readTarget(),"capacity");solutions=r.solutions;optimal=r.optimal;
     $("input-error").textContent="";
-  }catch(e){solutions=[];$("input-error").textContent=e.message;}
+  }catch(e){solutions=[];optimal=false;$("input-error").textContent=e.message;}
   page=0;render();
 }
 inputs.forEach(input=>input.addEventListener("input",()=>{updateBar();clearTimeout(timer);timer=setTimeout(compute,120);}));

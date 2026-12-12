@@ -25,8 +25,8 @@ function harness(search=""){
 }
 const {elements,links,queued}=harness();
 const get=id=>elements.get(id);
-assert.match(get("result-summary").innerHTML,/461/);
-assert.match(get("results").innerHTML,/360.*Iokah/);
+assert.match(get("result-summary").innerHTML,/461/);assert.match(get("result-summary").innerHTML,/Minimum global démontré/);
+assert.match(get("results").innerHTML,/10.*Inquadia.*50.*Iokah/);
 assert.equal((get("results").innerHTML.match(/<tr>/g)||[]).length,15);
 assert.equal(links[1].href,"avance.html?t1=10&t2=20&t3=70");
 get("next").onclick();assert.match(get("pagination").innerHTML,/Page 2/);

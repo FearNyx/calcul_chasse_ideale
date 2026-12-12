@@ -57,14 +57,14 @@ Tous les chemins sont relatifs : compatible avec les pages de projet hébergées
 
 Deux pages sont accessibles depuis les deux onglets du menu latéral :
 
-- **Simplifié** (`docs/index.html`, page d’accueil) : saisir les trois proportions et consulter le tableau paginé des solutions, classées par capacité maximale puis moyenne, sur l’ensemble du catalogue.
+- **Simplifié** (`docs/index.html`, page d’accueil) : saisir les trois proportions et consulter le tableau paginé des solutions, classées par capacité totale de nef, sur l’ensemble du catalogue.
 - **Avancé** (`docs/avance.html`) : filtres, diagramme ternaire, bonus de combat, tris, assemblage, export et explications mathématiques.
 
 La composition cible valide est transmise dans les liens entre les deux pages. Les filtres restent propres à la page avancée.
 
 - Indiquer T1, T2 et T3, dont la somme doit être 100,00 %. Le solveur utilise des profils et cibles exacts à 0,01 point de pourcentage près.
 - Filtrer le catalogue par faction, type, châssis, profil T1/T2/T3 et capacité maximale.
-- Les solutions exactes sont recalculées automatiquement ; le tri par défaut minimise d'abord la plus grande capacité individuelle, puis la moyenne, puis le nombre de types. D'autres tris privilégient la quantité totale ou la diversité.
+- Les solutions exactes sont recalculées automatiquement ; le tri par défaut minimise la capacité totale de nef. Les tris alternatifs ordonnent les solutions trouvées par quantité totale ou diversité.
 - Ajouter plusieurs solutions à l'assemblage, régler leurs multiplicateurs, exporter la flotte en CSV ou la copier.
 - Le calcul des bonus utilise le remplissage et la cohérence saisis manuellement. La formule réelle de cohérence est inconnue.
 
@@ -72,9 +72,11 @@ La composition cible valide est transmise dans les liens entre les deux pages. L
 
 Le profil global est la moyenne des profils individuels pondérée par le produit du nombre de vaisseaux et de leur capacité. Puisque les trois proportions totalisent 100 %, l'espace est bidimensionnel. Chaque cible atteignable avec des coefficients réels admet un support d'au plus trois profils (Carathéodory).
 
-Le moteur énumère les sommets, segments et triangles du catalogue filtré, résout les coefficients barycentriques via des déterminants exacts, élimine les coefficients non strictement positifs (les frontières sont traitées par les cas à un ou deux types), puis convertit les poids en quantités entières minimales à l'aide du PPCM des capacités et du PGCD. La validation exacte vérifie chaque résultat par produit en croix. Toutes les valeurs entières sont calculées avec BigInt ; seuls les graphiques et valeurs affichées sont convertis en nombres décimaux.
+Le moteur géométrique énumère les sommets, segments et triangles du catalogue filtré pour fournir des compositions réalisables exactes et une borne supérieure initiale. Il utilise ensuite une optimisation linéaire entière par séparation et évaluation (branch-and-bound), sans limite de nombre de types. L'objectif est de minimiser la somme des capacités unitaires multipliées par leurs quantités.
 
-La recherche est O(n³) dans le nombre de profils ; elle n'énumère pas les quantités. Les ensembles collinéaires et les profils identiques sont couverts par des cas à un ou deux types. L'assemblage permet des flottes de plus de trois types, mais n'énumère pas toutes les solutions entières à support arbitraire et n'est pas un solveur entier global avec contraintes de coût, stock ou taille de flotte. En cas de cible inaccessible, l'application indique l'absence de solution exacte plutôt que de retourner une approximation non signalée.
+Chaque branche fixe une quantité entière. Les bornes éliminent les branches dont la capacité dépasse la meilleure solution connue, dont les résidus ne peuvent être compensés par l'enveloppe convexe des profils restants et leur budget de capacité, ou dont les résidus violent une condition de divisibilité. Toutes les contraintes et bornes sont vérifiées avec BigInt.
+
+La limite par défaut de 50 000 nœuds évite une recherche indéfinie dans le navigateur. Lorsque la recherche se termine, le minimum global de capacité est démontré ; sinon, les compositions renvoyées restent exactes mais leur optimalité n'est pas certifiée. Les solutions alternatives ne sont pas exhaustives et ne constituent pas un front de Pareto complet. Le filtre géométrique détecte les cibles inaccessibles. Les tris alternatifs classent uniquement les solutions trouvées.
 
 ## Modifier le catalogue
 

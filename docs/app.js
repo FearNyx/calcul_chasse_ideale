@@ -7,7 +7,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const labels=["T1 · Escorteurs","T2 · Intercepteurs","T3 · Assauts"], colors=["#337ab7","#398439","#a66b17"];
 const filterFields=[["faction","Faction"],["type","Type"],["chassis","Châssis"]];
 const pageSize=8;
-let currentPool=[],currentTarget=null,solutions=[],selected=new Map(),active=null,page=0,tested=0,lastKey="",calculationTimer;
+let currentPool=[],currentTarget=null,solutions=[],selected=new Map(),active=null,page=0,tested=0,optimal=false,nodes=0,lastKey="",calculationTimer;
 const keyOf=s=>s.items.map(i=>i.ship.id).join("-");
 function readPercent(el){
   const n=el.valueAsNumber, rounded=Math.round(n*100);
@@ -69,7 +69,7 @@ function drawChart(){
   const hull=convexHull(currentPool.map(s=>point(s.profile))),coords=hull.map(p=>p.join(",")).join(" ");
   let shape=hull.length>=3?'<polygon points="'+coords+'" fill="#428bca20" stroke="#428bca" stroke-width="1.5"/>':hull.length===2?'<polyline points="'+coords+'" fill="none" stroke="#428bca" stroke-width="2"/>':"";
   let activeShape="";
-  if(active){const p=active.items.map(i=>point(i.ship.profile).join(",")).join(" ");activeShape=active.types===3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':active.types===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
+  if(active){const h=convexHull(active.items.map(i=>point(i.ship.profile))),p=h.map(v=>v.join(",")).join(" ");activeShape=h.length>=3?'<polygon points="'+p+'" fill="#5cb85c38" stroke="#428bca" stroke-width="2.5"/>':h.length===2?'<polyline points="'+p+'" stroke="#428bca" stroke-width="3" fill="none"/>':"";}
   const dots=currentPool.map(s=>{const [x,y]=point(s.profile),chosen=active?.items.some(i=>i.ship.id===s.id);return '<circle cx="'+x+'" cy="'+y+'" r="'+(chosen?5:3.3)+'" fill="'+(chosen?"#428bca":"#8b98a5")+'" opacity="'+(chosen?1:.75)+'"><title>'+esc(s.name)+" — "+s.profile.map(pct).join(" / ")+'</title></circle>';}).join("");
   const t=currentTarget?point(currentTarget):null;
   $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+dots+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(pct).join(" / ")+'</title></path>':"")+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
@@ -82,14 +82,14 @@ function renderCatalogue(){
 }
 function renderResults(){
   const total=solutions.length, pages=Math.max(1,Math.ceil(total/pageSize));page=Math.min(page,pages-1);
-  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' compacte'+(total===1?"":"s")+' · '+fmt(tested)+' ensembles de types examinés';
+  $("result-summary").innerHTML='<strong>'+fmt(total)+'</strong> solution'+(total===1?"":"s")+' exacte'+(total===1?"":"s")+' · '+fmt(nodes)+' nœuds entiers · '+(total?(optimal?'Minimum global de nef démontré':'Minimum de nef non certifié : limite de recherche atteinte'):'');
   if(!total){
     $("results").innerHTML='<div class="empty"><strong>'+(!currentTarget?"Cible invalide":currentPool.length?"Aucune solution exacte":"Pool vide")+'</strong>'+(!currentTarget?"Corrige les proportions de la cible.":currentPool.length?"La cible est hors de l’espace atteignable de ce pool. Élargis les filtres ou modifie la composition.":"Élargis les filtres pour inclure des vaisseaux.")+'</div>';
     $("pagination").innerHTML="";return;
   }
   $("results").innerHTML=solutions.slice(page*pageSize,(page+1)*pageSize).map((s,i)=>{
     const rank=page*pageSize+i,k=keyOf(s),added=selected.has(k);
-    return '<article class="result-card '+(active===s?"active":"")+'"><header><span class="rank">SOLUTION '+String(rank+1).padStart(2,"0")+'</span><span class="badge">Exacte · '+s.types+' type'+(s.types>1?"s":"")+'</span></header>'+s.items.map(({ship,quantity})=>'<div class="ship-line"><span>'+esc(ship.name)+'</span><strong>'+fmt(quantity)+'</strong></div>').join("")+'<div class="metrics"><div><small>Cap. maximale</small><strong>'+fmt(s.max)+'</strong></div><div><small>Cap. moyenne</small><strong>'+decimal(s.average)+'</strong></div><div><small>Nb vaisseaux</small><strong>'+fmt(s.count)+'</strong></div></div><div class="card-actions"><button class="secondary" data-view="'+rank+'">Voir le triangle</button><button class="secondary" data-add="'+rank+'" '+(added?"disabled":"")+'>'+(added?"Ajoutée ✓":"＋ Assembler")+'</button></div></article>';
+    return '<article class="result-card '+(active===s?"active":"")+'"><header><span class="rank">SOLUTION '+String(rank+1).padStart(2,"0")+'</span><span class="badge">Exacte · '+s.types+' type'+(s.types>1?"s":"")+'</span></header>'+s.items.map(({ship,quantity})=>'<div class="ship-line"><span>'+esc(ship.name)+'</span><strong>'+fmt(quantity)+'</strong></div>').join("")+'<div class="metrics"><div><small>Cap. totale</small><strong>'+fmt(s.capacity)+'</strong></div><div><small>Cap. moyenne</small><strong>'+decimal(s.average)+'</strong></div><div><small>Nb vaisseaux</small><strong>'+fmt(s.count)+'</strong></div></div><div class="card-actions"><button class="secondary" data-view="'+rank+'">Voir le triangle</button><button class="secondary" data-add="'+rank+'" '+(added?"disabled":"")+'>'+(added?"Ajoutée ✓":"＋ Assembler")+'</button></div></article>';
   }).join("");
   $("results").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{active=solutions[Number(b.dataset.view)];drawChart();renderResults();$("ternary").scrollIntoView({block:"nearest",behavior:"smooth"});});
   $("results").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const s=solutions[Number(b.dataset.add)];selected.set(keyOf(s),{solution:s,multiplier:1n});renderResults();renderAssembly();});
@@ -120,8 +120,8 @@ function compute(){
     const key=currentTarget.join(",")+"|"+currentPool.map(s=>s.id).join(",");
     if(lastKey!==key){selected.clear();active=null;lastKey=key;}
     const r=FleetSolver.solve(currentPool,currentTarget,$("sort").value);
-    solutions=r.solutions;tested=r.tested;page=0;active=solutions[0]||null;$("input-error").textContent="";
-  }catch(e){currentTarget=null;solutions=[];tested=0;active=null;selected.clear();lastKey="";$("input-error").textContent=e.message;}
+    solutions=r.solutions;tested=r.tested;optimal=r.optimal;nodes=r.nodes;page=0;active=solutions[0]||null;$("input-error").textContent="";
+  }catch(e){currentTarget=null;solutions=[];tested=0;optimal=false;nodes=0;active=null;selected.clear();lastKey="";$("input-error").textContent=e.message;}
   drawChart();renderResults();renderAssembly();
 }
 function schedule(){updateStatus();clearTimeout(calculationTimer);calculationTimer=setTimeout(compute,120);}
