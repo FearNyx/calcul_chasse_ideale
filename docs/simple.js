@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("fr-FR");
-const decimal=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:3});
+const decimal=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const colors=["#337ab7","#398439","#a66b17"];
 const inputs=[1,2,3].map(i=>$("target"+i));
@@ -9,12 +9,8 @@ const pageSize=15;
 let page=0,solutions=[],timer,optimal=false;
 
 function readTarget() {
-  const values=inputs.map(e=>e.valueAsNumber);
-  if(values.some(v=>!Number.isFinite(v)||v<0||v>100||Math.abs(v*100-Math.round(v*100))>1e-6))
-    throw Error("Les proportions doivent être comprises entre 0 et 100 %, au centième près.");
-  const target=values.map(v=>Math.round(v*100));
-  if(!FleetSolver.validTarget(target))throw Error("La composition cible doit totaliser exactement 100 %.");
-  return target;
+  try{return FleetSolver.targetFromPercent(inputs.map(e=>e.valueAsNumber));}
+  catch(error){throw Error(error.message+" Pour une cible à 3 décimales, utilisez le mode Avancé.");}
 }
 function updateBar(){
   const raw=inputs.map(e=>e.valueAsNumber),sum=raw.reduce((a,b)=>a+b,0);

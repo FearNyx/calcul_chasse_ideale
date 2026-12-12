@@ -8,10 +8,26 @@
   const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
   const cross = (a,b,c) => BigInt(a[0]-c[0])*BigInt(b[1]-c[1])-BigInt(b[0]-c[0])*BigInt(a[1]-c[1]);
   const validProfile = p => Array.isArray(p) && p.length===3 && p.every(x=>Number.isSafeInteger(x)&&x>=0) && p.reduce((a,b)=>a+b,0)===10000;
-  // Seule exception aux cibles en points de base : équilibre exact 1:1:1.
+  // Marqueur historique de l’équilibre exact 1:1:1, indépendant de la précision.
   const balanced = p => Array.isArray(p) && p.length===3 && p.every(v=>v===3333);
-  const validTarget = p => validProfile(p) || balanced(p);
-  const targetScale = p => balanced(p) ? 3 : 1;
+  const milliTarget=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isSafeInteger(v)&&v>=0)&&p.reduce((a,b)=>a+b,0)===100000;
+  const validTarget = p => validProfile(p) || balanced(p) || milliTarget(p);
+  const compactMilli=p=>p.every(v=>v%10===0)?p.map(v=>v/10):p;
+  const targetPercent=(p,i)=>p[i]/(milliTarget(p)?1000:100);
+  function percentPoints(value,decimals=2){
+    if(!Number.isInteger(decimals)||decimals<0||decimals>3)throw Error("Choisissez un arrondi entre 0 et 3 décimales.");
+    const n=Number(value), scaled=n*10**decimals;
+    if(value===""||!Number.isFinite(n)||n<0||n>100||Math.abs(scaled-Math.round(scaled))>1e-6)
+      throw Error("Les proportions doivent être comprises entre 0 et 100 %, avec au plus "+decimals+" décimales.");
+    return Math.round(scaled);
+  }
+  function targetFromPercent(values,decimals=2){
+    const points=values.map(v=>percentPoints(v,decimals));
+    if(points.length===3&&points.every(v=>v===33.33*10**decimals))return [3333,3333,3333];
+    if(points.length!==3||points.reduce((a,b)=>a+b,0)!==100*10**decimals)throw Error("La composition cible doit totaliser exactement 100 %.");
+    return decimals===3?compactMilli(points):points.map(v=>v*10**(2-decimals));
+  }
+  const targetScale = p => balanced(p) ? 3 : milliTarget(p) ? 10 : 1;
   const targetPoints = p => balanced(p) ? [10000,10000,10000] : p;
   const validate = ships => {
     const ids = new Set();
@@ -159,10 +175,41 @@
     return measure([...map.values()].sort((a,b)=>a.ship.name.localeCompare(b.ship.name,"fr")));
   }
   function bonus(profile,fill,coherence) {
-    const b=25*(fill/100)*(1+coherence/100), [a,c,d]=profile.map(p=>balanced(profile)?1/3:p/10000);
+    const b=25*(fill/100)*(1+coherence/100), [a,c,d]=profile.map(p=>balanced(profile)?1/3:p/(milliTarget(profile)?100000:10000));
     return {budget:b,structure:100+b*(2*a-c),targeting:100+b*(2*c-d),attack:100+b*(2*d-a)};
   }
-  const api={solve,assemble,measure,exact,compare,bonus,validProfile,validTarget,balanced,validate,gcd};
+  // M = [[2,-1,0],[0,2,-1],[-1,0,2]], det(M)=7.
+  // M^-1 = [[4,2,1],[1,4,2],[2,1,4]] / 7.
+  // Inversion numérique, puis projection documentée sur la grille des cibles.
+  function inverseBonus(values,fill,coherence,decimals=2) {
+    if(!Number.isInteger(decimals)||decimals<0||decimals>3)throw Error("Choisissez un arrondi entre 0 et 3 décimales.");
+    const total=100*10**decimals;
+    if(!Array.isArray(values)||values.length!==3||values.some(v=>!Number.isFinite(v)))
+      throw Error("Renseignez les trois bonus finaux en pourcentage (100 % = valeur de base).");
+    if(!Number.isFinite(fill)||fill<0||!Number.isFinite(coherence)||coherence<0||coherence>100)
+      throw Error("Remplissage positif ou nul et cohérence entre 0 et 100 % requis.");
+    const budget=25*(fill/100)*(1+coherence/100);
+    if(!Number.isFinite(budget)||budget===0)throw Error("Un remplissage strictement positif est nécessaire pour retrouver une chasse unique.");
+    const q=values.map(v=>(v-100)/budget);
+    const raw=[[4,2,1],[1,4,2],[2,1,4]].map(row=>row.reduce((a,v,i)=>a+v*q[i],0)/7);
+    const epsilon=1e-10;
+    if(raw.some(v=>!Number.isFinite(v)||v < -epsilon||v > 1+epsilon)||Math.abs(raw.reduce((a,b)=>a+b,0)-1)>epsilon)
+      throw Error("Bonus incompatibles : ils doivent correspondre à un profil non négatif de somme 100 % et totaliser "+(300+budget).toLocaleString("fr-FR")+" % avec ce remplissage et cette cohérence.");
+    let target;
+    if(raw.every(v=>Math.abs(v-1/3)<=epsilon))target=[3333,3333,3333];
+    else {
+      const points=raw.map(v=>Math.min(1,Math.max(0,v))*total);
+      target=points.map(Math.floor);
+      const order=[0,1,2].sort((a,b)=>(points[b]-target[b])-(points[a]-target[a])||a-b);
+      const missing=total-target.reduce((a,b)=>a+b,0);
+      for(let i=0;i<missing;i++)target[order[i%3]]++;
+      target=decimals===3?compactMilli(target):target.map(v=>v*10**(2-decimals));
+    }
+    const achieved=bonus(target,fill,coherence);
+    const actual=[achieved.structure,achieved.targeting,achieved.attack];
+    return {target,profile:raw,achieved:actual,rounded:raw.some((v,i)=>Math.abs(v-(balanced(target)?1/3:targetPercent(target,i)/100))>epsilon)};
+  }
+  const api={solve,assemble,measure,exact,compare,bonus,inverseBonus,targetPercent,targetFromPercent,percentPoints,validProfile,validTarget,balanced,validate,gcd};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
   else root.FleetSolver=api;
 })(typeof window!=="undefined"?window:globalThis);

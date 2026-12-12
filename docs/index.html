@@ -33,6 +33,21 @@
 <p class="muted small">33,33 / 33,33 / 33,33 désigne l’équilibre exact 1:1:1.</p>
 <div class="sum-row"><div class="profile-bar" id="target-bar" aria-hidden="true"></div><span id="target-sum" aria-live="polite">100 %</span></div>
 <button class="subtle" id="balance" type="button">Compléter T3 automatiquement</button>
+<details class="bonus inverse-bonus"><summary>Rechercher par bonus finaux</summary>
+<p class="muted small">Valeurs finales en % : 100 % = valeur de base. La chasse correspondante sera calculée avant la recherche de flotte.</p>
+<div class="target-inputs">
+<label>Structure (%)<input type="number" id="bonus-structure" step="0.01" value="133.33333333333333"></label>
+<label>Ciblage (%)<input type="number" id="bonus-targeting" step="0.01" value="133.33333333333333"></label>
+<label>Attaque (%)<input type="number" id="bonus-attack" step="0.01" value="133.33333333333333"></label>
+</div>
+<label>Total des bonus (%)<input type="text" id="bonus-total" readonly aria-describedby="bonus-total-status" value="400 %"></label>
+<p id="bonus-total-status" class="muted small" role="status" aria-live="polite">Repère : 400 % avec un remplissage de 200 % et une cohérence de 100 %.</p>
+<div class="two-col"><label>Remplissage (%)<input type="number" id="fill" min="0" step="1" value="200"></label><label>Cohérence (%)<input type="number" id="coherence" min="0" max="100" step="1" value="100"></label></div>
+<p class="muted tiny">La cohérence est saisie manuellement : sa formule dans le jeu est inconnue.</p>
+<button type="button" class="secondary" id="bonus-search">Calculer la chasse et rechercher</button>
+<p id="bonus-search-status" class="small" role="status" aria-live="polite"></p>
+</details>
+
 
     <div class="button-row"><button type="button" class="primary" id="solve">Calculer</button></div>
     <p class="error" id="input-error" role="alert"></p>

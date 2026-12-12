@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("fr-FR");
-const pct=n=>(n/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %";
+const pct=n=>(n/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:3})+" %";
 const decimal=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:3});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labels=["T1 · Escorteurs","T2 · Intercepteurs","T3 · Assauts"], colors=["#337ab7","#398439","#a66b17"];
@@ -9,12 +9,8 @@ const filterFields=[["faction","Faction"],["type","Type"],["chassis","Châssis"]
 const pageSize=8;
 let currentPool=[],currentTarget=null,solutions=[],selected=new Map(),active=null,page=0,tested=0,optimal=false,nodes=0,lastKey="",calculationTimer;
 const keyOf=s=>s.items.map(i=>i.ship.id).join("-");
-function readPercent(el){
-  const n=el.valueAsNumber, rounded=Math.round(n*100);
-  if(!Number.isFinite(n)||n<0||n>100||Math.abs(n*100-rounded)>1e-6) throw Error("Les proportions doivent être comprises entre 0 et 100 %, au centième près.");
-  return rounded;
-}
-function target(){const t=[1,2,3].map(i=>readPercent($("target"+i))); if(!FleetSolver.validTarget(t))throw Error("La composition cible doit totaliser exactement 100 %."); return t;}
+function readPercent(el){return FleetSolver.percentPoints(el.valueAsNumber);}
+function target(){return FleetSolver.targetFromPercent([1,2,3].map(i=>$("target"+i).valueAsNumber),3);}
 function filterPool(){
   const allowed={};
   filterFields.forEach(([key])=>allowed[key]=new Set([...document.querySelectorAll('input[data-filter="'+key+'"]:checked')].map(e=>e.value)));
@@ -105,8 +101,8 @@ function drawChart(){
   const groups=profileGroups(currentPool), dots=profileDots(groups);
   factionLegend();
   const t=currentTarget?point(currentTarget):null;
-  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map(v=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(v)).join(" / ")+'</title></path>':"")+dots+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
-  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?(FleetSolver.balanced(currentTarget)?"33,333… %":pct(currentTarget[i])):"—")+'</strong></div>').join("");
+  $("ternary").innerHTML='<svg viewBox="0 0 440 382" xmlns="http://www.w3.org/2000/svg"><title>Diagramme ternaire de la chasse idéale</title>'+lines.join("")+'<path d="M220 30 L35 350 L405 350Z" stroke="#a5abb2" fill="none" stroke-width="1.5"/>'+shape+activeShape+(t?'<path d="M'+t[0]+' '+(t[1]-8)+' l8 8 -8 8 -8 -8Z" fill="#d9534f" stroke="#ffffff" stroke-width="2"><title>Cible '+currentTarget.map((v,i)=>FleetSolver.balanced(currentTarget)?"33,333… %":pct(FleetSolver.targetPercent(currentTarget,i)*100)).join(" / ")+'</title></path>':"")+dots+'<text x="220" y="19" text-anchor="middle" fill="'+colors[0]+'" font-size="12" font-weight="600">T1 · 100 %</text><text x="29" y="369" fill="'+colors[1]+'" font-size="12" font-weight="600">T2 · 100 %</text><text x="411" y="369" text-anchor="end" fill="'+colors[2]+'" font-size="12" font-weight="600">T3 · 100 %</text></svg>';
+  $("target-stats").innerHTML=labels.map((l,i)=>'<div><span style="color:'+colors[i]+'">'+l+'</span><strong>'+(currentTarget?(FleetSolver.balanced(currentTarget)?"33,333… %":pct(FleetSolver.targetPercent(currentTarget,i)*100)):"—")+'</strong></div>').join("");
   $("chart-count").textContent=groups.length+(groups.length===1?" profil":" profils")+" · "+currentPool.length+(currentPool.length===1?" vaisseau":" vaisseaux");
 }
 function renderCatalogue(){
@@ -158,7 +154,7 @@ function compute(){
   drawChart();renderResults();renderAssembly();
 }
 function schedule(){updateStatus();clearTimeout(calculationTimer);calculationTimer=setTimeout(compute,120);}
-$("balance").onclick=()=>{if([1,2,3].every(i=>$("target"+i).valueAsNumber===33.33)){compute();return;}const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*100)/100);compute();};
+$("balance").onclick=()=>{if([1,2,3].every(i=>$("target"+i).valueAsNumber===33.33)){compute();return;}const v=100-$("target1").valueAsNumber-$("target2").valueAsNumber;if(Number.isFinite(v)&&v>=0&&v<=100)$("target3").value=String(Math.round(v*1000)/1000);compute();};
 $("reset-filters").onclick=()=>{document.querySelectorAll("[data-filter]").forEach(e=>e.checked=true);for(let i=1;i<=3;i++){$("min"+i).value=0;$("max"+i).value=100;}$("max-cap").value="";compute();};
 $("solve").onclick=compute;
 $("sort").onchange=()=>{solutions.sort((a,b)=>FleetSolver.compare(a,b,$("sort").value));page=0;renderResults();};
@@ -175,5 +171,5 @@ document.querySelectorAll(".sidebar a[href^='#']").forEach(link=>link.addEventLi
   if(section instanceof HTMLDetailsElement) section.open=true;
 }));
 makeFilters();
-document.querySelectorAll(".parameters input").forEach(el=>{el.addEventListener("input",el.id==="fill"||el.id==="coherence"?updateBonus:schedule);});
+document.querySelectorAll(".parameters input").forEach(el=>{if(el.id.startsWith("bonus-"))return;el.addEventListener("input",el.id==="fill"||el.id==="coherence"?updateBonus:schedule);});
 $("catalog-total").textContent=CATALOGUE.length;compute();
